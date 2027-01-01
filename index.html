@@ -3,78 +3,232 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STREETLINE — VAZ driving simulator</title>
+<title>STREETLINE — VAZ Garage & Driving</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#f3f6fa}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.screen{position:fixed;inset:0;pointer-events:none}.topbar{position:absolute;left:14px;right:14px;top:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.glass{background:#101923df;border:1px solid #56657588;border-radius:14px;padding:12px 15px;backdrop-filter:blur(10px);box-shadow:0 10px 28px #0005}.logo{font-size:19px;font-weight:950;letter-spacing:.13em}.tag{font-size:10px;letter-spacing:.16em;color:#aebbc8;margin-top:3px}.garage-title{position:absolute;left:50%;top:19%;transform:translateX(-50%);text-align:center;text-shadow:0 4px 20px #0009;width:90%}.garage-title h1{font-size:clamp(28px,7vw,58px);letter-spacing:.16em;margin:0;font-weight:950}.garage-title p{margin:8px 0;color:#d1d8df;letter-spacing:.12em;font-size:clamp(10px,2.2vw,14px)}.menu-actions{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;width:min(330px,80vw);pointer-events:auto}.btn{border:1px solid #74889b;background:#17232f;color:#f5f7fa;border-radius:12px;padding:14px 20px;font-size:14px;font-weight:850;letter-spacing:.05em;min-width:145px;touch-action:manipulation}.btn.primary{background:#dceafa;color:#111b24;border-color:#fff;min-width:230px;font-size:16px}.btn:active{transform:scale(.98);background:#b9d7f5;color:#111}.hint{font-size:11px;color:#b8c3ce;text-align:center}.hud{display:none;position:absolute;inset:0;padding:12px;flex-direction:column;justify-content:space-between}.hud.show{display:flex}.row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.stats{display:flex;gap:6px}.stat{text-align:center;min-width:61px;padding:8px 10px}.num{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}.unit{font-size:9px;color:#aab6c2}.drive-bottom{display:flex;justify-content:space-between;align-items:end;gap:8px}.carinfo{font-size:11px;line-height:1.4;max-width:42%;color:#d0d8e0}.controls{pointer-events:auto;display:flex;gap:7px;align-items:end}button:active,button.active{background:#c8e1fa;color:#101820}.control{min-width:65px;padding:15px 11px}.gearbtn{min-width:95px}.exit{pointer-events:auto;padding:8px 11px;font-size:11px;min-width:auto}.garage-label{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.18em;color:#9baab8;white-space:nowrap;text-shadow:0 2px 6px #000}.hidden{display:none!important}@media(max-width:560px){.topbar{left:8px;right:8px;top:8px}.glass{padding:8px 10px}.logo{font-size:15px}.tag{font-size:8px}.stat{min-width:53px;padding:7px 8px}.num{font-size:18px}.unit{font-size:8px}.carinfo{max-width:36%;font-size:9px}.control{min-width:56px;padding:14px 8px;font-size:11px}.gearbtn{min-width:82px}.garage-title{top:17%}.menu-actions{bottom:8%}}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#f3f6fa}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.screen{position:fixed;inset:0;pointer-events:none}
+.glass{background:#101923e8;border:1px solid #66778988;border-radius:15px;padding:11px 14px;backdrop-filter:blur(10px);box-shadow:0 10px 28px #0005}
+.topbar{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.logo{font-size:18px;font-weight:950;letter-spacing:.14em}.tag{font-size:9px;letter-spacing:.14em;color:#aebbc8;margin-top:3px}
+.build{font-size:10px;color:#c7d1db;white-space:nowrap}
+.garage-title{position:absolute;left:50%;top:17%;transform:translateX(-50%);text-align:center;text-shadow:0 4px 20px #000b;width:92%}
+.garage-title h1{font-size:clamp(28px,7vw,54px);letter-spacing:.16em;margin:0;font-weight:950}
+.garage-title p{margin:7px 0;color:#e0e5ea;letter-spacing:.1em;font-size:clamp(9px,2.3vw,13px)}
+.menu-actions{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(360px,88vw);pointer-events:auto}
+.btn{border:1px solid #71869a;background:#17232f;color:#f5f7fa;border-radius:12px;padding:12px 17px;font-size:13px;font-weight:850;letter-spacing:.04em;touch-action:manipulation}
+.btn.primary{background:#dceafa;color:#111b24;border-color:#fff;min-width:230px;font-size:15px}
+.btn:active{transform:scale(.98);background:#b9d7f5;color:#111}
+.btnrow{display:flex;gap:7px;width:100%;justify-content:center}
+.smallbtn{font-size:11px;padding:10px 12px;min-width:0}
+.hint{font-size:10px;color:#c2ccd5;text-align:center}
+.car-panel{position:absolute;left:12px;bottom:18%;width:min(230px,58vw);pointer-events:auto}
+.panel-title{font-weight:900;font-size:12px;letter-spacing:.1em;margin-bottom:6px}
+.panel-line{display:flex;justify-content:space-between;font-size:10px;color:#d0d8df;margin:4px 0}
+.swatches{display:flex;gap:8px;margin-top:9px}
+.swatch{width:25px;height:25px;border-radius:50%;border:2px solid #dce4ec;box-shadow:0 2px 6px #0008}
+.garage-label{position:absolute;bottom:1.5%;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.16em;color:#aab6c2;white-space:nowrap;text-shadow:0 2px 6px #000}
+.hud{display:none;position:absolute;inset:0;padding:10px;flex-direction:column;justify-content:space-between;pointer-events:none}
+.hud.show{display:flex}.row{display:flex;justify-content:space-between;gap:7px;align-items:flex-start}
+.stats{display:flex;gap:5px}.stat{text-align:center;min-width:54px;padding:7px 8px}.num{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}.unit{font-size:8px;color:#aab6c2}
+.drive-bottom{display:flex;justify-content:space-between;align-items:end;gap:6px}
+.carinfo{font-size:10px;line-height:1.4;max-width:38%;color:#d0d8e0}
+.controls{pointer-events:auto;display:flex;gap:6px;align-items:end}
+.control{min-width:55px;padding:14px 9px;font-size:11px}.gearbtn{min-width:83px}
+.exit{pointer-events:auto;padding:8px 10px;font-size:10px;min-width:auto}
+.hidden{display:none!important}
+@media(max-width:560px){
+ .topbar{left:8px;right:8px;top:8px}.glass{padding:8px 10px}.logo{font-size:15px}.tag{font-size:8px}
+ .build{font-size:8px}.garage-title{top:16%}.menu-actions{bottom:4%}
+ .car-panel{bottom:21%;left:8px;width: min(205px,55vw);padding:9px}
+ .stat{min-width:48px;padding:6px 6px}.num{font-size:17px}.unit{font-size:7px}
+ .carinfo{font-size:9px;max-width:34%}.control{min-width:51px;padding:13px 7px;font-size:10px}.gearbtn{min-width:76px}
+}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div class="screen" id="menu">
- <div class="topbar"><div class="glass"><div class="logo">STREETLINE</div><div class="tag">VAZ CULTURE · GARAGE & DRIVING</div></div><div class="glass" style="font-size:11px;color:#c1ccd6">EARLY BUILD · 0.2</div></div>
+ <div class="topbar">
+  <div class="glass"><div class="logo">STREETLINE</div><div class="tag">VAZ CULTURE · GARAGE & DRIVING</div></div>
+  <div class="glass build">EARLY BUILD · 0.3</div>
+ </div>
  <div class="garage-title"><h1>STREETLINE</h1><p>ТВОЙ ГАРАЖ. ТВОИ ПРАВИЛА. ТВОЯ МАШИНА.</p></div>
- <div class="menu-actions"><button class="btn primary" id="drive">ВЫЕХАТЬ ИЗ ГАРАЖА</button><button class="btn" id="stay">ОСМОТР ГАРАЖА</button><div class="hint">ВАЗ-2106 · 1.6 · КАРБЮРАТОР</div></div>
+ <div class="glass car-panel">
+  <div class="panel-title">ВАШ АВТОМОБИЛЬ</div>
+  <div style="font-size:14px;font-weight:900">ВАЗ-2106 · 1.6</div>
+  <div class="panel-line"><span>Двигатель</span><b>Карбюратор</b></div>
+  <div class="panel-line"><span>Мощность</span><b>75 л.с.</b></div>
+  <div class="panel-line"><span>Привод</span><b>Задний</b></div>
+  <div class="panel-line"><span>Состояние</span><b>100%</b></div>
+  <div class="panel-line"><span>Цвет кузова</span><b id="paintName">Красный</b></div>
+  <div class="swatches">
+   <button class="swatch" data-color="red" aria-label="Красный" style="background:#9f2029"></button>
+   <button class="swatch" data-color="white" aria-label="Белый" style="background:#d8d8d2"></button>
+   <button class="swatch" data-color="blue" aria-label="Синий" style="background:#244b83"></button>
+   <button class="swatch" data-color="black" aria-label="Чёрный" style="background:#202329"></button>
+   <button class="swatch" data-color="green" aria-label="Зелёный" style="background:#42654a"></button>
+  </div>
+ </div>
+ <div class="menu-actions">
+  <button class="btn primary" id="drive">ВЫЕХАТЬ ИЗ ГАРАЖА</button>
+  <div class="btnrow">
+   <button class="btn smallbtn" id="inspect">ОСМОТР 360°</button>
+   <button class="btn smallbtn" id="resetView">ВЕРНУТЬ ВИД</button>
+  </div>
+  <div class="hint">Выбери цвет кузова · Осмотри автомобиль · Выезжай на дорогу</div>
+ </div>
  <div class="garage-label">ЛИЧНЫЙ ГАРАЖ · STREETLINE WORKSHOP</div>
 </div>
 <div class="screen hidden" id="driveHud">
  <div class="hud show">
-  <div class="row"><div class="glass"><div class="logo">STREETLINE</div><div class="tag">ТЕСТОВЫЙ ЗАЕЗД · ВАЗ-2106</div></div><div class="stats"><div class="glass stat"><div class="num" id="speed">0</div><div class="unit">КМ/Ч</div></div><div class="glass stat"><div class="num" id="rpm">850</div><div class="unit">ОБ/МИН</div></div><div class="glass stat"><div class="num" id="gear">1</div><div class="unit">ПЕРЕДАЧА</div></div></div><button class="btn exit" id="back">В ГАРАЖ</button></div>
-  <div class="drive-bottom"><div class="glass carinfo"><b>ВАЗ-2106 · 1.6 карбюратор</b><br>Удерживай газ для разгона. Переключай передачи вручную.</div><div class="controls"><button class="btn control" id="brake">ТОРМОЗ</button><button class="btn control gearbtn" id="shift">ПЕРЕДАЧА <span id="gearBtn">1</span></button><button class="btn control primary" id="gas">ГАЗ</button></div></div>
+  <div class="row">
+   <div class="glass"><div class="logo">STREETLINE</div><div class="tag">ТЕСТОВЫЙ ЗАЕЗД · ВАЗ-2106</div></div>
+   <div class="stats">
+    <div class="glass stat"><div class="num" id="speed">0</div><div class="unit">КМ/Ч</div></div>
+    <div class="glass stat"><div class="num" id="rpm">850</div><div class="unit">ОБ/МИН</div></div>
+    <div class="glass stat"><div class="num" id="gear">1</div><div class="unit">ПЕРЕДАЧА</div></div>
+   </div>
+   <button class="btn exit" id="back">В ГАРАЖ</button>
+  </div>
+  <div class="drive-bottom">
+   <div class="glass carinfo"><b>ВАЗ-2106 · 1.6 карбюратор</b><br>Удерживай газ для разгона. Переключай передачи вручную.</div>
+   <div class="controls"><button class="btn control" id="brake">ТОРМОЗ</button><button class="btn control gearbtn" id="shift">ПЕРЕДАЧА <span id="gearBtn">1</span></button><button class="btn control primary" id="gas">ГАЗ</button></div>
+  </div>
  </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 const mount=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x171d25);scene.fog=new THREE.Fog(0x171d25,24,95);
-const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,220);camera.position.set(0,5.2,17);camera.lookAt(0,1.15,0);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc8d9eb,0x252a30,1.7));const key=new THREE.DirectionalLight(0xffe4c4,2.5);key.position.set(-5,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x171d25);scene.fog=new THREE.Fog(0x171d25,30,125);
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,260);camera.position.set(0,5.4,18);camera.lookAt(0,1.2,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc8d9eb,0x252a30,1.5));
+const key=new THREE.DirectionalLight(0xffe4c4,2.6);key.position.set(-6,11,8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
 const mat=(c,r=.65,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const red=mat(0x9f2029,.3,.32),darkred=mat(0x68151d,.38,.2),glass=mat(0x142936,.2,.35),chrome=mat(0xbfc8ce,.22,.85),rubber=mat(0x101316,.9),black=mat(0x20252a,.6),lamp=mat(0xffedc4,.25),tail=mat(0xd51f27,.3),floorMat=mat(0x30363b,.85),wallMat=mat(0x252c33,.85),yellow=mat(0xe4b94f,.5);
+const paintMats={red:mat(0x9f2029,.28,.38),white:mat(0xd8d8d2,.3,.25),blue:mat(0x244b83,.28,.4),black:mat(0x202329,.25,.5),green:mat(0x42654a,.3,.35)};
+let bodyPaint=paintMats.red;
+const glass=mat(0x142936,.18,.42),chrome=mat(0xc6cdd2,.2,.9),rubber=mat(0x101316,.92),black=mat(0x20252a,.62),lamp=mat(0xffedc4,.22),tail=mat(0xd51f27,.28),floorMat=mat(0x30363b,.88),wallMat=mat(0x252c33,.9),yellow=mat(0xe4b94f,.5),seatMat=mat(0x292c30,.8);
 function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function plane(parent,w,d,x,y,z,m){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o}
-// A recognisable, boxy classic sedan silhouette built from joined body panels.
+function cyl(parent,rt,rb,h,seg,x,y,z,m,rx=Math.PI/2){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.rotation.x=rx;o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 const car=new THREE.Group();scene.add(car);
-box(car,4.25,.72,1.72,0,1.02,0,red);box(car,1.05,.65,1.72,1.58,1.18,0,red);box(car,1.02,.65,1.72,-1.58,1.18,0,red);
-// cabin and roof
-box(car,2.28,.10,1.55,-.10,2.10,0,red);box(car,2.12,.78,.075,-.12,1.70,-.78,glass);box(car,2.12,.78,.075,-.12,1.70,.78,glass);
-// windshield and rear glass angled slightly
-const wind=box(car,.08,.72,1.5,1.02,1.70,0,glass);wind.rotation.z=-.22;const rear=box(car,.08,.68,1.5,-1.22,1.70,0,glass);rear.rotation.z=.25;
-// pillars, window dividers, door seams, handles
-for(const z of [-.81,.81]){box(car,.09,.83,.09,-1.18,1.68,z,red);box(car,.08,.83,.09,.98,1.68,z,red);box(car,.055,.73,.055,-.12,1.69,z,chrome);box(car,.42,.045,.025,.05,1.35,z,chrome);box(car,.18,.045,.035,.52,1.40,z,chrome)}
-// bumpers, grille and lights
-box(car,.14,.22,1.9,2.18,.91,0,chrome);box(car,.14,.22,1.9,-2.18,.91,0,chrome);box(car,.08,.38,.75,2.17,1.23,0,black);
-for(const z of [-.52,.52]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.09,24),lamp);h.rotation.x=Math.PI/2;h.position.set(2.20,1.30,z);car.add(h);const t=box(car,.08,.2,.18,-2.20,1.25,z,tail)}
-// wheel arches, wheels, hubs and small spokes
-const wheels=[];for(const x of [-1.36,1.36])for(const z of [-.88,.88]){const wg=new THREE.Group();wg.position.set(x,.58,z);car.add(wg);const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.24,32),rubber);tyre.rotation.x=Math.PI/2;tyre.castShadow=true;wg.add(tyre);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.255,24),chrome);rim.rotation.x=Math.PI/2;wg.add(rim);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.27,16),black);cap.rotation.x=Math.PI/2;wg.add(cap);for(let i=0;i<8;i++){const spoke=box(wg,.035,.25,.025,0,0,0,chrome);spoke.position.set(Math.cos(i*Math.PI/4)*.19,Math.sin(i*Math.PI/4)*.19,.145);spoke.rotation.z=i*Math.PI/4}wheels.push(wg)}
-// garage set: floor, walls, roller door, lights, tool cabinets and workbench
-const garage=new THREE.Group();scene.add(garage);plane(garage,34,24,0,-.12,0,floorMat);box(garage,34,6,.35,0,3,-7,wallMat);box(garage,.35,6,14,-17,3,0,wallMat);box(garage,.35,6,14,17,3,0,wallMat);box(garage,34,.25,14,0,6,0,mat(0x171c22));
-// back roller door and horizontal ribs
-box(garage,9,3.8,.15,0,1.95,-6.78,mat(0x454e56));for(let y=.35;y<3.8;y+=.32)box(garage,8.9,.035,.18,0,y,-6.67,chrome);
-// red stripe and wall signage
-box(garage,34,.16,.08,0,4.65,-6.55,tail);box(garage,4.7,.8,.12,-10,4.7,-6.55,black);
-// ceiling lamps
-for(const x of [-9,-3,3,9]){box(garage,2.2,.12,.55,x,5.75,-1,mat(0xe7e8dd,.3));const light=new THREE.PointLight(0xffe1b6,38,11);light.position.set(x,5.3,-1);garage.add(light)}
-// workbench and red tool cabinets along side wall
-box(garage,5,.85,.8,-10,.55,4.8,black);box(garage,5,.12,.95,-10,1.03,4.75,chrome);for(let x=-11.8;x<-8;x+=.85){box(garage,.06,.62,.03,x,.55,4.38,tail)}
-box(garage,3,1.5,.7,10,.85,4.9,mat(0x9b2028));for(let y=.35;y<1.5;y+=.35)box(garage,2.85,.035,.03,10,y,4.52,chrome);
-// garage floor markings
-for(const x of [-3.2,3.2])box(garage,.09,.025,8,x,.015,0,yellow);
-// driving environment, initially hidden
-const roadWorld=new THREE.Group();scene.add(roadWorld);roadWorld.visible=false;plane(roadWorld,240,18,0,-.1,0,mat(0x30373e));plane(roadWorld,240,32,0,-.16,-24,mat(0x52604e));
-const laneMarks=[];for(let x=-115;x<125;x+=9){const mark=box(roadWorld,4,.025,.13,x,.015,0,mat(0xe5e4d9));laneMarks.push(mark)}
-const scenery=[];for(let i=0;i<22;i++){const x=-110+i*10;const group=new THREE.Group();roadWorld.add(group);const height=2.5+(i%4)*.65;box(group,3.2,height,2.4,x,height/2+0.02,-10,mat([0x59616a,0x6a625a,0x4d5961,0x77706a][i%4]));for(let y=.7;y<height-.2;y+=.8)for(const z of [-11.23,-8.77])box(group,.32,.38,.04,x-0.75,y,z,yellow);scenery.push(group)}
-const trees=[];for(let i=0;i<18;i++){const g=new THREE.Group();roadWorld.add(g);const x=-105+i*13;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,1.5,8),mat(0x51402d));trunk.position.set(x,.75,-20);g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.05,10,8),mat(i%2?0x38583a:0x456b43));crown.position.set(x,2,-20);g.add(crown);trees.push(g)}
-const speedEl=document.getElementById('speed'),rpmEl=document.getElementById('rpm'),gearEl=document.getElementById('gear'),gearBtn=document.getElementById('gearBtn');let speed=0,rpm=850,gear=1,gas=false,brake=false,driving=false,worldDistance=0;
-const ratios=[0,3.67,2.10,1.36,1,0.82];function updateGear(){gearEl.textContent=gear;gearBtn.textContent=gear}
-function bindHold(id,set){const b=document.getElementById(id);const down=e=>{e.preventDefault();set(true);b.classList.add('active')};const up=()=>{set(false);b.classList.remove('active')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))}bindHold('gas',v=>gas=v);bindHold('brake',v=>brake=v);
+// Lower body, bonnet and boot with classic 2106 proportions
+box(car,4.35,.68,1.72,0,.98,0,bodyPaint);
+box(car,1.13,.28,1.72,1.58,1.38,0,bodyPaint);box(car,1.05,.28,1.72,-1.62,1.38,0,bodyPaint);
+box(car,2.35,.12,1.55,-.08,2.05,0,bodyPaint);
+box(car,1.12,.62,1.55,-.72,1.72,0,bodyPaint);box(car,.92,.62,1.55,.58,1.72,0,bodyPaint);
+// Windows, pillars, front and rear glass
+box(car,1.05,.54,.055,-.72,1.73,-.79,glass);box(car,1.05,.54,.055,-.72,1.73,.79,glass);
+box(car,.86,.54,.055,.45,1.73,-.79,glass);box(car,.86,.54,.055,.45,1.73,.79,glass);
+let wf=box(car,.07,.56,1.5,1.02,1.72,0,glass);wf.rotation.z=-.28;
+let wr=box(car,.07,.54,1.5,-1.18,1.72,0,glass);wr.rotation.z=.27;
+for(const z of [-.82,.82]){
+ box(car,.09,.78,.08,-1.2,1.7,z,bodyPaint);box(car,.09,.78,.08,.98,1.7,z,bodyPaint);
+ box(car,.065,.67,.055,-.12,1.72,z,chrome);
+ box(car,.28,.045,.025,.12,1.37,z,chrome);box(car,.16,.055,.035,.52,1.42,z,chrome);
+ // side mirrors
+ box(car,.22,.09,.17,.85,2.0,z*1.04,chrome);
+}
+// Interior glimpses through side windows
+for(const x of [-.65,.45]){box(car,.5,.08,.48,x,1.28,-.35,seatMat);box(car,.08,.42,.42,x-.18,1.48,-.35,seatMat)}
+// bumpers, grille, vertical grille bars
+box(car,.13,.2,1.92,2.22,.88,0,chrome);box(car,.13,.2,1.92,-2.22,.88,0,chrome);
+box(car,.06,.38,.82,2.18,1.18,0,black);
+for(let z=-.3;z<=.31;z+=.1)box(car,.035,.31,.035,2.22,1.18,z,chrome);
+for(const z of [-.58,.58]){cyl(car,.2,.2,.11,28,2.24,1.28,z,lamp);box(car,.09,.2,.18,-2.25,1.22,z,tail)}
+// Door lines and handles
+for(const z of [-.87,.87]){for(const x of [-.48,.72])box(car,.018,.58,.018,x,1.05,z,black);box(car,.22,.035,.035,.22,1.43,z,chrome)}
+// wheels and detailed classic rims
+const wheels=[];
+for(const x of [-1.38,1.38])for(const z of [-.91,.91]){
+ const wg=new THREE.Group();wg.position.set(x,.57,z);car.add(wg);
+ cyl(wg,.54,.54,.25,36,0,0,0,rubber);
+ cyl(wg,.34,.34,.27,32,0,0,0,chrome);
+ cyl(wg,.13,.13,.29,24,0,0,0,black);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;const sp=box(wg,.055,.28,.035,Math.cos(a)*.19,Math.sin(a)*.19,.15,chrome);sp.rotation.z=a}
+ wheels.push(wg);
+}
+// garage shell and details
+const garage=new THREE.Group();scene.add(garage);
+plane(garage,36,26,0,-.12,0,floorMat);
+for(let x=-16;x<=16;x+=2)box(garage,.018,.008,24,x,-.105,0,mat(0x454b50));
+for(let z=-12;z<=12;z+=2)box(garage,36,.008,.018,0,-.104,z,mat(0x454b50));
+box(garage,36,6,.35,0,3,-7.4,wallMat);box(garage,.35,6,15,-18,3,0,wallMat);box(garage,.35,6,15,18,3,0,wallMat);
+box(garage,36,.25,15,0,6.1,0,mat(0x171c22));
+box(garage,9.4,4,.16,0,2,-7.18,mat(0x454e56));
+for(let y=.25;y<4;y+=.32)box(garage,9.3,.035,.18,0,y,-7.06,chrome);
+box(garage,36,.15,.09,0,4.75,-6.88,tail);
+// side tool cabinets, bench, lift posts, compressor
+box(garage,5,.9,.8,-11,.5,4.8,black);box(garage,5,.12,.95,-11,1.02,4.75,chrome);
+for(let x=-13;x<-8;x+=.8)box(garage,.06,.62,.03,x,.55,4.36,tail);
+box(garage,3,1.6,.8,11,.8,4.8,mat(0x8d2028));
+for(let y=.35;y<1.5;y+=.35)box(garage,2.85,.035,.03,11,y,4.38,chrome);
+for(const x of [-3.4,3.4]){box(garage,.13,3.7,.13,x,1.85,2.2,tail);box(garage,.55,.12,.7,x,3.65,2.2,chrome)}
+for(const x of [-10,-3,3,10]){box(garage,2.5,.12,.6,x,5.82,-1,mat(0xe7e8dd,.25));const l=new THREE.PointLight(0xffdfb2,42,13);l.position.set(x,5.35,-1);garage.add(l)}
+// wall poster and shelves
+box(garage,2.2,1.25,.06,6,3.7,-7.16,mat(0x101820));box(garage,1.95,.06,.03,6,4.15,-7.1,tail);
+for(let i=0;i<4;i++)box(garage,.28,.25,.28,8+i*.42,1.1,5.0,mat([0x9c252b,0x344c65,0xc2a45c,0x687b54][i]));
+// road and scenery, only visible while driving
+const roadWorld=new THREE.Group();scene.add(roadWorld);roadWorld.visible=false;
+plane(roadWorld,260,18,0,-.1,0,mat(0x30373e));plane(roadWorld,260,40,0,-.16,-28,mat(0x52604e));
+const laneMat=mat(0xe8e3d4);for(let x=-125;x<135;x+=9)box(roadWorld,4,.025,.13,x,.015,0,laneMat);
+for(const z of [-8.8,8.8])box(roadWorld,260,.025,.12,0,.01,z,yellow);
+const scenery=[],trees=[];
+for(let i=0;i<24;i++){
+ const x=-120+i*10.5,g=new THREE.Group();roadWorld.add(g);const h=2.8+(i%4)*.55;
+ box(g,3.5,h,2.8,x,h/2,-12,mat([0x59616a,0x6a625a,0x4d5961,0x77706a][i%4]));
+ for(let y=.7;y<h-.2;y+=.8)for(const z of [-13.43,-10.57])box(g,.35,.4,.04,x-.8,y,z,yellow);
+ scenery.push(g);
+}
+for(let i=0;i<20;i++){
+ const g=new THREE.Group();roadWorld.add(g);const x=-115+i*12;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,1.5,8),mat(0x51402d));trunk.position.set(x,.75,-22);g.add(trunk);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.15,10,8),mat(i%2?0x38583a:0x456b43));crown.position.set(x,2,-22);g.add(crown);trees.push(g);
+}
+const speedEl=document.getElementById('speed'),rpmEl=document.getElementById('rpm'),gearEl=document.getElementById('gear'),gearBtn=document.getElementById('gearBtn');
+let speed=0,rpm=850,gear=1,gas=false,brake=false,driving=false,worldDistance=0,inspectAngle=0,inspectMode=false;
+const ratios=[0,3.67,2.10,1.36,1,.82];
+function updateGear(){gearEl.textContent=gear;gearBtn.textContent=gear}
+function bindHold(id,set){const b=document.getElementById(id);const down=e=>{e.preventDefault();set(true);b.classList.add('active')};const up=()=>{set(false);b.classList.remove('active')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))}
+bindHold('gas',v=>gas=v);bindHold('brake',v=>brake=v);
 document.getElementById('shift').addEventListener('click',()=>{gear=gear>=5?1:gear+1;updateGear()});
-function enterDrive(){driving=true;garage.visible=false;roadWorld.visible=true;document.getElementById('menu').classList.add('hidden');document.getElementById('driveHud').classList.remove('hidden');speed=0;gear=1;updateGear();camera.position.set(0,5.1,17);camera.lookAt(0,1.1,0)}
-function enterGarage(){driving=false;gas=false;brake=false;speed=0;garage.visible=true;roadWorld.visible=false;document.getElementById('driveHud').classList.add('hidden');document.getElementById('menu').classList.remove('hidden');camera.position.set(0,5.2,17);camera.lookAt(0,1.35,0)}
-document.getElementById('drive').addEventListener('click',enterDrive);document.getElementById('back').addEventListener('click',enterGarage);document.getElementById('stay').addEventListener('click',()=>{camera.position.x=camera.position.x===0?1.8:0});
-addEventListener('keydown',e=>{if(e.code==='ArrowUp'||e.code==='KeyW')gas=true;if(e.code==='ArrowDown'||e.code==='KeyS')brake=true;if(e.code==='Space'&&driving){gear=gear>=5?1:gear+1;updateGear()}if(e.code==='Escape'&&driving)enterGarage()});addEventListener('keyup',e=>{if(e.code==='ArrowUp'||e.code==='KeyW')gas=false;if(e.code==='ArrowDown'||e.code==='KeyS')brake=false});
-let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(driving){const max=[0,42,73,112,150,180][gear];if(gas)speed+=((max-speed)*.72+5)*dt;else speed-=speed*.23*dt+.9*dt;if(brake)speed-=28*dt;speed=THREE.MathUtils.clamp(speed,0,190);const wheelRpm=speed*1000/60/(Math.PI*.53)*ratios[gear]*3.9;rpm=THREE.MathUtils.clamp(850+wheelRpm*.82,850,6500);if(gas&&speed<8)rpm=Math.min(6500,rpm+900);const spin=speed/3.6/.53*dt;wheels.forEach(w=>w.rotation.z-=spin);const move=speed/3.6*dt;worldDistance+=move;roadWorld.position.x=(worldDistance%10);scenery.forEach(g=>{g.position.x-=move;if(g.position.x < -125)g.position.x+=220});trees.forEach(g=>{g.position.x-=move;if(g.position.x < -125)g.position.x+=234});speedEl.textContent=Math.round(speed);rpmEl.textContent=Math.round(rpm)}else{wheels.forEach(w=>w.rotation.z=0)}renderer.render(scene,camera)}requestAnimationFrame(animate);
+function enterDrive(){driving=true;inspectMode=false;garage.visible=false;roadWorld.visible=true;document.getElementById('menu').classList.add('hidden');document.getElementById('driveHud').classList.remove('hidden');speed=0;gear=1;updateGear();camera.position.set(0,5.1,18);camera.lookAt(0,1.1,0)}
+function enterGarage(){driving=false;gas=false;brake=false;speed=0;garage.visible=true;roadWorld.visible=false;document.getElementById('driveHud').classList.add('hidden');document.getElementById('menu').classList.remove('hidden');camera.position.set(0,5.4,18);camera.lookAt(0,1.3,0)}
+document.getElementById('drive').addEventListener('click',enterDrive);
+document.getElementById('back').addEventListener('click',enterGarage);
+document.getElementById('inspect').addEventListener('click',()=>{inspectMode=true;inspectAngle+=Math.PI/2;camera.position.set(Math.sin(inspectAngle)*18,5.2,Math.cos(inspectAngle)*18);camera.lookAt(0,1.15,0)});
+document.getElementById('resetView').addEventListener('click',()=>{inspectMode=false;inspectAngle=0;camera.position.set(0,5.4,18);camera.lookAt(0,1.3,0)});
+document.querySelectorAll('.swatch').forEach(b=>b.addEventListener('click',()=>{
+ const key=b.dataset.color;bodyPaint=paintMats[key];car.traverse(o=>{if(o.isMesh&&o.material===paintMats.red||o.isMesh&&o.material===bodyPaint){}});
+ // Apply paint only to body panels by marking meshes during construction through material identity.
+ car.traverse(o=>{if(o.isMesh&&o.userData.paintPanel)o.material=bodyPaint});
+ document.getElementById('paintName').textContent=({red:'Красный',white:'Белый',blue:'Синий',black:'Чёрный',green:'Зелёный'})[key];
+}));
+function markPaint(){car.children.forEach(o=>{if(o.isMesh&&[bodyPaint,paintMats.red,paintMats.white,paintMats.blue,paintMats.black,paintMats.green].includes(o.material))o.userData.paintPanel=true})}
+markPaint();
+addEventListener('keydown',e=>{if(e.code==='ArrowUp'||e.code==='KeyW')gas=true;if(e.code==='ArrowDown'||e.code==='KeyS')brake=true;if(e.code==='Space'&&driving){gear=gear>=5?1:gear+1;updateGear()}if(e.code==='Escape'&&driving)enterGarage()});
+addEventListener('keyup',e=>{if(e.code==='ArrowUp'||e.code==='KeyW')gas=false;if(e.code==='ArrowDown'||e.code==='KeyS')brake=false});
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
+ if(driving){
+  const max=[0,42,73,112,150,180][gear];
+  if(gas)speed+=((max-speed)*.72+5)*dt;else speed-=speed*.23*dt+.9*dt;
+  if(brake)speed-=32*dt;speed=THREE.MathUtils.clamp(speed,0,190);
+  const wheelRpm=speed*1000/60/(Math.PI*.54)*ratios[gear]*3.9;
+  rpm=THREE.MathUtils.clamp(850+wheelRpm*.82,850,6500);if(gas&&speed<8)rpm=Math.min(6500,rpm+900);
+  const spin=speed/3.6/.54*dt;wheels.forEach(w=>w.rotation.z-=spin);
+  const move=speed/3.6*dt;worldDistance+=move;roadWorld.position.x=(worldDistance%9);
+  scenery.forEach(g=>{g.position.x-=move;if(g.position.x < -135)g.position.x+=252});
+  trees.forEach(g=>{g.position.x-=move;if(g.position.x < -135)g.position.x+=240});
+  speedEl.textContent=Math.round(speed);rpmEl.textContent=Math.round(rpm);
+ }else{wheels.forEach(w=>w.rotation.z=0)}
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
