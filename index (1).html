@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>STREETLINE 0.6 — VAZ Garage, Tuning & Driving</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#f3f6fa}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.screen{position:fixed;inset:0;pointer-events:none}
+.glass{background:#101923e8;border:1px solid #66778988;border-radius:15px;padding:11px 14px;backdrop-filter:blur(10px);box-shadow:0 10px 28px #0006}
+.topbar{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.logo{font-size:18px;font-weight:950;letter-spacing:.14em}.tag{font-size:9px;letter-spacing:.14em;color:#aebbc8;margin-top:3px}
+.build{font-size:10px;color:#c7d1db;white-space:nowrap}
+.garage-title{position:absolute;left:50%;top:12%;transform:translateX(-50%);text-align:center;text-shadow:0 4px 20px #000b;width:92%}
+.garage-title h1{font-size:clamp(26px,6.5vw,48px);letter-spacing:.16em;margin:0;font-weight:950}
+.garage-title p{margin:5px 0;color:#e0e5ea;letter-spacing:.1em;font-size:clamp(9px,2.2vw,12px)}
+.menu-actions{position:absolute;left:50%;bottom:3.5%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;width:min(400px,92vw);pointer-events:auto}
+.btn{border:1px solid #71869a;background:#17232f;color:#f5f7fa;border-radius:12px;padding:11px 15px;font-size:12px;font-weight:850;letter-spacing:.04em;touch-action:manipulation;cursor:pointer}
+.btn.primary{background:#dceafa;color:#111b24;border-color:#fff;min-width:240px;font-size:14px}
+.btn.accent{background:#2d5a88;border-color:#74a8dc;color:#fff}
+.btn:active,.btn.active{transform:scale(.97);background:#b9d7f5;color:#111}
+.btnrow{display:flex;gap:6px;width:100%;justify-content:center;flex-wrap:wrap}
+.smallbtn{font-size:11px;padding:9px 11px;min-width:0;flex:1}
+.hint{font-size:10px;color:#c2ccd5;text-align:center}
+.car-panel{position:absolute;left:12px;bottom:19%;width:min(245px,62vw);pointer-events:auto}
+.panel-title{font-weight:900;font-size:11px;letter-spacing:.1em;margin-bottom:5px;color:#9fc4eb}
+.panel-line{display:flex;justify-content:space-between;font-size:10px;color:#d0d8df;margin:3px 0;gap:6px}
+.badge{display:inline-block;padding:2px 6px;border-radius:6px;font-size:9px;font-weight:800;background:#263747;color:#a8d0f8;margin-left:4px}
+.badge.rare{background:#5c2d1e;color:#ffb496}
+.swatches{display:flex;gap:7px;margin-top:8px}
+.swatch{width:23px;height:23px;border-radius:50%;border:2px solid #dce4ec;box-shadow:0 2px 6px #0008;cursor:pointer}
+.garage-label{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.16em;color:#aab6c2;white-space:nowrap;text-shadow:0 2px 6px #000}
+
+/* Модальные окна гаража (Выбор авто, Моторы, Тюнинг) */
+.modal{position:fixed;inset:0;background:#080c12c8;backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:12px;z-index:20;pointer-events:auto}
+.modal-card{width:min(680px,96vw);max-height:88vh;display:flex;flex-direction:column;background:#111a24;border:1px solid #667789aa;border-radius:16px;overflow:hidden;box-shadow:0 18px 48px #0009}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #384a5b}
+.modal-head h2{margin:0;font-size:15px;letter-spacing:.1em}
+.tabs{display:flex;gap:6px;padding:10px 14px 0;flex-wrap:wrap}
+.tab{padding:7px 11px;border-radius:9px;border:1px solid #485e73;background:#182430;color:#c7d4e0;font-size:11px;font-weight:800;cursor:pointer}
+.tab.active{background:#dceafa;color:#111b24;border-color:#fff}
+.modal-body{padding:12px 14px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px}
+.item{background:#17222e;border:1px solid #415568;border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.item.selected{border-color:#98c8f8;background:#1d2e40}
+.item-title{font-weight:900;font-size:12px}
+.item-sub{font-size:10px;color:#b2c1d0;line-height:1.35}
+.item-stats{font-size:10px;color:#d8e3ec}
+.item button{width:100%;padding:7px;font-size:10px;border-radius:8px;border:1px solid #647c94;background:#223447;color:#f5f7fa;font-weight:800;cursor:pointer}
+.item.selected button{background:#dceafa;color:#111b24;border-color:#fff}
+.item button:disabled{opacity:.45;cursor:not-allowed}
+
+/* HUD Заезда */
+.hud{display:none;position:absolute;inset:0;padding:10px;flex-direction:column;justify-content:space-between;pointer-events:none}
+.hud.show{display:flex}.row{display:flex;justify-content:space-between;gap:7px;align-items:flex-start}
+.stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.stat{text-align:center;min-width:56px;padding:7px 8px}.num{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}.unit{font-size:8px;color:#aab6c2}
+.drive-bottom{display:flex;justify-content:space-between;align-items:end;gap:6px}
+.carinfo{font-size:10px;line-height:1.4;max-width:40%;color:#d0d8e0}
+.controls{pointer-events:auto;display:flex;gap:6px;align-items:end}
+.control{min-width:55px;padding:14px 9px;font-size:11px}.gearbtn{min-width:86px}
+.exit{pointer-events:auto;padding:8px 10px;font-size:10px;min-width:auto}
+.hidden{display:none!important}
+@media(max-width:560px){
+ .topbar{left:8px;right:8px;top:8px}.glass{padding:8px 10px}.logo{font-size:15px}.tag{font-size:8px}
+ .build{font-size:8px}.garage-title{top:11%}.menu-actions{bottom:3%}
+ .car-panel{bottom:23%;left:8px;width:min(218px,60vw);padding:8px}
+ .stat{min-width:48px;padding:6px 5px}.num{font-size:15px}.unit{font-size:7px}
+ .carinfo{font-size:9px;max-width:34%}.control{min-width:50px;padding:13px 7px;font-size:10px}.gearbtn{min-width:74px}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<!-- МЕНЮ ГАРАЖА -->
+<div class="screen" id="menu">
+ <div class="topbar">
+  <div class="glass"><div class="logo">STREETLINE</div><div class="tag">VAZ CULTURE · GARAGE &amp; TUNING</div></div>
+  <div class="glass build">BUILD · 0.6</div>
+ </div>
+ <div class="garage-title"><h1>STREETLINE</h1><p>ТВОЙ ГАРАЖ. ТВОИ ПРАВИЛА. ТВОЯ МАШИНА.</p></div>
+ <div class="glass car-panel">
+  <div class="panel-title">АКТИВНЫЙ ПРОЕКТ</div>
+  <div style="font-size:13px;font-weight:900" id="hudCarName">ВАЗ-2106</div>
+  <div class="panel-line"><span>Мотор</span><b id="hudEngine">2106 1.6 (Карб)</b></div>
+  <div class="panel-line"><span>Мощность</span><b id="hudPower">75 л.с. / 121 Нм</b></div>
+  <div class="panel-line"><span>Масса / Привод</span><b id="hudWeightDrive">1035 кг · RWD</b></div>
+  <div class="panel-line"><span>Индекс (PI)</span><b id="hudPI">D-192</b></div>
+  <div class="panel-line"><span>Цвет кузова</span><b id="paintName">Красный</b></div>
+  <div class="swatches">
+   <button class="swatch" data-color="red" aria-label="Красный" style="background:#9f2029"></button>
+   <button class="swatch" data-color="white" aria-label="Белый" style="background:#d8d8d2"></button>
+   <button class="swatch" data-color="blue" aria-label="Синий" style="background:#244b83"></button>
+   <button class="swatch" data-color="black" aria-label="Чёрный" style="background:#202329"></button>
+   <button class="swatch" data-color="green" aria-label="Зелёный" style="background:#42654a"></button>
+  </div>
+ </div>
+ <div class="menu-actions">
+  <button class="btn primary" id="drive">ВЫЕХАТЬ НА ТЕСТ</button>
+  <div class="btnrow">
+   <button class="btn smallbtn accent" id="openCars">КУЗОВА</button>
+   <button class="btn smallbtn accent" id="openEngines">МОТОРЫ</button>
+   <button class="btn smallbtn accent" id="openTuning">ТЮНИНГ</button>
+  </div>
+  <div class="btnrow">
+   <button class="btn smallbtn" id="inspect">ОСМОТР 360°</button>
+   <button class="btn smallbtn" id="resetView">ВЕРНУТЬ ВИД</button>
+  </div>
+  <div class="hint">Поворот камеры пальцем/мышью на 360° · Баланс всех моторов без меты</div>
+ </div>
+ <div class="garage-label">ЛИЧНЫЙ ГАРАЖ · STREETLINE WORKSHOP</div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО -->
+<div class="modal hidden" id="modal">
+ <div class="modal-card">
+  <div class="modal-head">
+   <h2 id="modalTitle">ГАРАЖ</h2>
+   <button class="btn exit" id="closeModal">ЗАКРЫТЬ</button>
+  </div>
+  <div class="tabs" id="modalTabs"></div>
+  <div class="modal-body" id="modalBody"></div>
+ </div>
+</div>
+
+<!-- HUD ЗАЕЗДА -->
+<div class="screen hidden" id="driveHud">
+ <div class="hud show">
+  <div class="row">
+   <div class="glass"><div class="logo">STREETLINE</div><div class="tag" id="driveTag">ТЕСТОВЫЙ ЗАЕЗД</div></div>
+   <div class="stats">
+    <div class="glass stat"><div class="num" id="speed">0</div><div class="unit">КМ/Ч</div></div>
+    <div class="glass stat"><div class="num" id="rpm">850</div><div class="unit">ОБ/МИН</div></div>
+    <div class="glass stat"><div class="num" id="gear">1</div><div class="unit">ПЕРЕДАЧА</div></div>
+    <div class="glass stat"><div class="num" id="hpLive">75</div><div class="unit">Л.С.</div></div>
+   </div>
+   <button class="btn exit" id="back">В ГАРАЖ</button>
+  </div>
+  <div class="drive-bottom">
+   <div class="glass carinfo" id="driveInfo"><b>ВАЗ-2106</b><br>Удерживай ГАЗ, переключай передачи вручную (Пробел).</div>
+   <div class="controls">
+    <button class="btn control" id="brake">ТОРМОЗ</button>
+    <button class="btn control gearbtn" id="shift">ПЕРЕДАЧА <span id="gearBtn">1</span></button>
+    <button class="btn control primary" id="gas">ГАЗ</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= БАЗА ДАННЫХ: КУЗОВА, МОТОРЫ, ТЮНИНГ ================= */
+const CARS = [
+ // Классика RWD
+ {id:'2101', name:'ВАЗ-2101', cat:'classic', drive:'RWD', mass:955, cx:0.46, grip:0.94, shape:'classic_round', stockEngine:'vaz_2101', rarity:'common'},
+ {id:'2102', name:'ВАЗ-2102', cat:'classic', drive:'RWD', mass:1010, cx:0.49, grip:0.95, shape:'classic_wagon', stockEngine:'vaz_2101', rarity:'common'},
+ {id:'2103', name:'ВАЗ-2103', cat:'classic', drive:'RWD', mass:1030, cx:0.46, grip:0.95, shape:'classic_quad', stockEngine:'vaz_2103', rarity:'common'},
+ {id:'2104', name:'ВАЗ-2104', cat:'classic', drive:'RWD', mass:1020, cx:0.49, grip:0.95, shape:'classic_wagon', stockEngine:'vaz_2103', rarity:'common'},
+ {id:'2105', name:'ВАЗ-2105', cat:'classic', drive:'RWD', mass:995, cx:0.45, grip:0.96, shape:'classic_square', stockEngine:'vaz_2103', rarity:'common'},
+ {id:'2106', name:'ВАЗ-2106 Оригинал', cat:'classic', drive:'RWD', mass:1035, cx:0.45, grip:0.97, shape:'classic_quad', stockEngine:'vaz_2106', rarity:'rare'},
+ {id:'2107', name:'ВАЗ-2107', cat:'classic', drive:'RWD', mass:1030, cx:0.45, grip:0.97, shape:'classic_square', stockEngine:'vaz_2106', rarity:'common'},
+ // Передний привод FWD
+ {id:'2108', name:'ВАЗ-2108', cat:'fwd', drive:'FWD', mass:915, cx:0.39, grip:1.00, shape:'hatch', stockEngine:'vaz_2108', rarity:'common'},
+ {id:'2109', name:'ВАЗ-2109', cat:'fwd', drive:'FWD', mass:945, cx:0.39, grip:1.00, shape:'hatch', stockEngine:'vaz_21083', rarity:'common'},
+ {id:'21099', name:'ВАЗ-21099', cat:'fwd', drive:'FWD', mass:950, cx:0.38, grip:1.00, shape:'sedan_old', stockEngine:'vaz_21083', rarity:'common'},
+ {id:'2110', name:'ВАЗ-2110', cat:'fwd', drive:'FWD', mass:1020, cx:0.34, grip:1.02, shape:'sedan_10', stockEngine:'vaz_21114', rarity:'common'},
+ {id:'2111', name:'ВАЗ-2111', cat:'fwd', drive:'FWD', mass:1060, cx:0.36, grip:1.02, shape:'wagon_10', stockEngine:'vaz_21114', rarity:'common'},
+ {id:'2112', name:'ВАЗ-2112', cat:'fwd', drive:'FWD', mass:1040, cx:0.34, grip:1.03, shape:'hatch_10', stockEngine:'vaz_2112', rarity:'common'},
+ {id:'2113', name:'ВАЗ-2113', cat:'fwd', drive:'FWD', mass:965, cx:0.38, grip:1.02, shape:'hatch', stockEngine:'vaz_21114', rarity:'common'},
+ {id:'2114', name:'ВАЗ-2114', cat:'fwd', drive:'FWD', mass:985, cx:0.38, grip:1.02, shape:'hatch', stockEngine:'vaz_21114', rarity:'common'},
+ {id:'2115', name:'ВАЗ-2115', cat:'fwd', drive:'FWD', mass:995, cx:0.37, grip:1.02, shape:'sedan_old', stockEngine:'vaz_21114', rarity:'common'},
+ {id:'kalina', name:'Lada Kalina', cat:'fwd', drive:'FWD', mass:1080, cx:0.34, grip:1.04, shape:'hatch_10', stockEngine:'vaz_11186', rarity:'common'},
+ {id:'priora', name:'Lada Priora', cat:'fwd', drive:'FWD', mass:1088, cx:0.32, grip:1.05, shape:'sedan_10', stockEngine:'vaz_21126', rarity:'common'},
+ {id:'granta', name:'Lada Granta', cat:'fwd', drive:'FWD', mass:1075, cx:0.33, grip:1.05, shape:'sedan_mod', stockEngine:'vaz_11186', rarity:'common'},
+ {id:'vesta', name:'Lada Vesta', cat:'fwd', drive:'FWD', mass:1230, cx:0.31, grip:1.10, shape:'sedan_mod', stockEngine:'vaz_21179', rarity:'common'},
+ // Редкие купе
+ {id:'21123', name:'ВАЗ-21123 (2112 Купе)', cat:'rare', drive:'FWD', mass:1015, cx:0.33, grip:1.06, shape:'coupe_10', stockEngine:'vaz_21124', rarity:'rare'},
+ {id:'priora_coupe', name:'Priora Coupe', cat:'rare', drive:'FWD', mass:1070, cx:0.31, grip:1.08, shape:'coupe_10', stockEngine:'vaz_21126', rarity:'rare'},
+ {id:'21106', name:'ВАЗ-21106 Купе (Opel)', cat:'rare', drive:'FWD', mass:1150, cx:0.31, grip:1.12, shape:'coupe_wide', stockEngine:'opel_c20xe', rarity:'rare'}
+];
+
+// Кривая момента: [обороты_отн_0..1, коэффициент]
+const ENGINES = [
+ // Классика 8V
+ {id:'vaz_2101', name:'2101 1.2 (Карб)', type:'carb', family:'classic', hp:64, tq:89, redline:5800, peakRpm:3400, mass:122, turboLimit:0.8, desc:'Лёгкий, простой, любит низы'},
+ {id:'vaz_2103', name:'2103 1.5 (Карб)', type:'carb', family:'classic', hp:71, tq:106, redline:5800, peakRpm:3500, mass:125, turboLimit:0.9, desc:'Классический баланс для города'},
+ {id:'vaz_2106', name:'2106 1.6 (Карб)', type:'carb', family:'classic', hp:75, tq:121, redline:5700, peakRpm:3200, mass:126, turboLimit:1.0, desc:'Паровозная тяга с низов'},
+ {id:'vaz_21213', name:'21213 1.7 (Карб)', type:'carb', family:'classic', hp:80, tq:127, redline:5600, peakRpm:3100, mass:129, turboLimit:1.1, desc:'Моментный блок Нива под тюнинг'},
+ {id:'vaz_21214', name:'21214 1.7 (Инж)', type:'inj', family:'classic', hp:83, tq:129, redline:5800, peakRpm:3800, mass:131, turboLimit:1.3, desc:'Инжекторная классика под прошивку'},
+ // ПП 8V
+ {id:'vaz_2108', name:'2108 1.3 (Карб)', type:'carb', family:'fwd8', hp:64, tq:94, redline:6000, peakRpm:3600, mass:110, turboLimit:0.9, desc:'Самый лёгкий мотор ПП'},
+ {id:'vaz_21083', name:'21083 1.5 (Карб)', type:'carb', family:'fwd8', hp:70, tq:106, redline:6000, peakRpm:3500, mass:112, turboLimit:1.0, desc:'Отлично едет на злом карбе'},
+ {id:'vaz_21114', name:'21114 1.6 (Инж 8V)', type:'inj', family:'fwd8', hp:81, tq:125, redline:6000, peakRpm:3700, mass:114, turboLimit:1.2, desc:'Надёжный моментный 8-клапанник'},
+ {id:'vaz_11186', name:'11186 1.6 (Инж 8V)', type:'inj', family:'fwd8', hp:87, tq:140, redline:6200, peakRpm:3800, mass:110, turboLimit:1.15, desc:'Облегчённая ШПГ, резвый отклик'},
+ // ВАЗ 16V
+ {id:'vaz_2112', name:'2112 1.5 (Инж 16V)', type:'inj', family:'vaz16', hp:93, tq:130, redline:6500, peakRpm:4200, mass:126, turboLimit:1.4, desc:'Крутильный 16V, любит верха'},
+ {id:'vaz_21124', name:'21124 1.6 (Инж 16V)', type:'inj', family:'vaz16', hp:89, tq:131, redline:6500, peakRpm:4100, mass:128, turboLimit:1.5, desc:'Безвтык, крепкая база под турбо'},
+ {id:'vaz_21126', name:'21126 1.6 (Инж 16V)', type:'inj', family:'vaz16', hp:98, tq:145, redline:6600, peakRpm:4300, mass:122, turboLimit:1.3, desc:'Лёгкая ШПГ Приора, бодрая атма'},
+ {id:'vaz_21127', name:'21127 1.6 (Инж 16V)', type:'inj', family:'vaz16', hp:106, tq:148, redline:6600, peakRpm:4200, mass:124, turboLimit:1.25, desc:'Ресивер с изменяемой геометрией'},
+ {id:'vaz_21179', name:'21179 1.8 (Инж 16V)', type:'inj', family:'vaz16', hp:122, tq:170, redline:6400, peakRpm:3900, mass:134, turboLimit:1.15, desc:'Максимальный объём ВАЗ с низов'},
+ // Opel 2.0 16V
+ {id:'opel_c20xe', name:'Opel C20XE 2.0 16V', type:'inj', family:'opel', hp:150, tq:196, redline:7000, peakRpm:4800, mass:158, turboLimit:1.2, desc:'Легендарная атма, но тяжелее на морду'},
+ {id:'opel_c20let', name:'Opel C20LET 2.0 Turbo', type:'inj', family:'opel', hp:204, tq:280, redline:6800, peakRpm:3900, mass:168, turboLimit:1.35, desc:'Топ-свап, требует зацеп и КПП'}
+];
+
+// Детали тюнинга с анти-мета балансом (ограничения по типу впуска и массе)
+const PARTS = {
+ intake_carb: [
+  {lv:0, name:'Сток карбюратор', hpMul:1, tqMul:1, mass:0, desc:'Заводская настройка'},
+  {lv:1, name:'Жиклёры + нулевик', hpMul:1.08, tqMul:1.05, mass:-2, desc:'Чуть бодрее на верхах'},
+  {lv:2, name:'Солекс Спорт 24×26', hpMul:1.18, tqMul:1.12, mass:-3, desc:'Хороший отклик и тяга'},
+  {lv:3, name:'Сдвоенные Weber DCOE', hpMul:1.32, tqMul:1.20, mass:-4, rpmBonus:450, desc:'Злой верх и звук дросселей'}
+ ],
+ intake_inj: [
+  {lv:0, name:'Сток ресивер', hpMul:1, tqMul:1, mass:0, desc:'Заводской впуск'},
+  {lv:1, name:'Холодный впуск + 54мм', hpMul:1.06, tqMul:1.03, mass:-2, desc:'Легче дышит на оборотах'},
+  {lv:2, name:'Ресивер NFR / Стингер', hpMul:1.15, tqMul:1.09, mass:-3, rpmBonus:300, desc:'Смещает полку вверх'},
+  {lv:3, name:'4-дроссельный впуск', hpMul:1.26, tqMul:1.15, mass:-5, rpmBonus:600, desc:'Максимальный атмо-отклик'}
+ ],
+ ecu_inj: [
+  {lv:0, name:'Сток прошивка', hpMul:1, tqMul:1, mass:0, desc:'Экологичный завод'},
+  {lv:1, name:'Чип-тюнинг (Stage 1)', hpMul:1.06, tqMul:1.07, mass:0, desc:'Убраны провалы и затупы'},
+  {lv:2, name:'Январь 7.2 Онлайн', hpMul:1.14, tqMul:1.12, mass:0, rpmBonus:250, desc:'Точная смесь + лаунч'},
+  {lv:3, name:'Онлайн + Форсунки ГАЗ', hpMul:1.21, tqMul:1.18, mass:0, rpmBonus:400, desc:'Запас по топливу под буст'}
+ ],
+ exhaust: [
+  {lv:0, name:'Сток выхлоп', hpMul:1, tqMul:1, mass:0, desc:'Тихий заводской тракт'},
+  {lv:1, name:'Паук 4-2-1', hpMul:1.07, tqMul:1.06, mass:-5, desc:'Ровная середина'},
+  {lv:2, name:'Трасса 51мм прямоток', hpMul:1.12, tqMul:1.09, mass:-8, desc:'Хорошо продувается'},
+  {lv:3, name:'Трасса 63мм Fox', hpMul:1.18, tqMul:1.12, mass:-10, rpmBonus:150, desc:'Минимум сопротивления'}
+ ],
+ head: [
+  {lv:0, name:'Сток ГБЦ / валы', hpMul:1, tqMul:1, mass:0, desc:'Заводские фазы'},
+  {lv:1, name:'Доработка каналов', hpMul:1.08, tqMul:1.05, mass:-2, desc:'Лучшее наполнение'},
+  {lv:2, name:'Валы 9.1 / 280°', hpMul:1.17, tqMul:1.09, mass:0, rpmBonus:400, desc:'Выраженный подхват'},
+  {lv:3, name:'Биг-клоп + злые валы', hpMul:1.27, tqMul:1.13, mass:-3, rpmBonus:700, desc:'Корч-атмосфера'}
+ ],
+ turbo: [
+  {lv:0, name:'Атмосферный (без буста)', hpMul:1, tqMul:1, mass:0, desc:'Чистая атмо-сборка'},
+  {lv:1, name:'Лёгкий буст (0.5 бар)', hpMul:1.22, tqMul:1.25, mass:18, desc:'Прибавка без потери ресурса'},
+  {lv:2, name:'TD04L (0.9 бар)', hpMul:1.42, tqMul:1.46, mass:26, desc:'Бодрый стрит-турбо'},
+  {lv:3, name:'TD05 / GTX (1.3 бар)', hpMul:1.65, tqMul:1.68, mass:32, desc:'Для тех, кто ищет предел'}
+ ],
+ gearbox: [
+  {lv:0, name:'Сток ряд / ГП 3.9', finalDrive:3.9, mass:0, ratios:[0,3.63,1.95,1.35,0.94,0.78], desc:'Заводские передачи'},
+  {lv:1, name:'ГП 4.1 (город)', finalDrive:4.1, mass:0, ratios:[0,3.63,1.95,1.35,0.94,0.78], desc:'Резвее разгон с места'},
+  {lv:2, name:'Ряд 18 / ГП 4.3', finalDrive:4.3, mass:-2, ratios:[0,3.17,2.10,1.48,1.12,0.89], desc:'Сближенные передачи'},
+  {lv:3, name:'Ряд 7 / ГП 4.5', finalDrive:4.5, mass:-3, ratios:[0,2.92,2.05,1.56,1.24,1.02], desc:'Максимальный темп разгона'}
+ ],
+ tires: [
+  {lv:0, name:'Гражданские шины', gripMul:1.0, mass:0, desc:'Обычный зацеп'},
+  {lv:1, name:'Спорт-улица', gripMul:1.10, mass:0, desc:'Меньше букса на 1-2 передаче'},
+  {lv:2, name:'Полуслик (R888)', gripMul:1.22, mass:2, desc:'Хороший старт'},
+  {lv:3, name:'Дрэг-слики', gripMul:1.34, mass:4, desc:'Максимальная реализация'}
+ ]
+};
+
+const PAINTS = {
+ red:{name:'Красный', hex:0x9f2029},
+ white:{name:'Белый', hex:0xd8d8d2},
+ blue:{name:'Синий', hex:0x244b83},
+ black:{name:'Чёрный', hex:0x202329},
+ green:{name:'Зелёный', hex:0x42654a}
+};
+
+/* ================= СОСТОЯНИЕ И СОХРАНЕНИЕ ================= */
+const DEFAULT_STATE = {
+ carId:'2106',
+ engineId:'vaz_2106',
+ paint:'red',
+ parts:{intake:0, ecu:0, exhaust:0, head:0, turbo:0, gearbox:0, tires:0}
+};
+let state = loadState();
+function loadState(){
+ try{
+  const raw = localStorage.getItem('streetline_v06');
+  if(!raw) return structuredClone(DEFAULT_STATE);
+  const parsed = JSON.parse(raw);
+  return {
+   carId: CARS.some(c=>c.id===parsed.carId)?parsed.carId:'2106',
+   engineId: ENGINES.some(e=>e.id===parsed.engineId)?parsed.engineId:'vaz_2106',
+   paint: PAINTS[parsed.paint]?parsed.paint:'red',
+   parts: Object.assign({intake:0,ecu:0,exhaust:0,head:0,turbo:0,gearbox:0,tires:0}, parsed.parts||{})
+  };
+ }catch{ return structuredClone(DEFAULT_STATE); }
+}
+function saveState(){ try{ localStorage.setItem('streetline_v06', JSON.stringify(state)); }catch{} }
+
+function getCar(){ return CARS.find(c=>c.id===state.carId) || CARS[5]; }
+function getEngine(){ return ENGINES.find(e=>e.id===state.engineId) || ENGINES[2]; }
+
+function calcStats(){
+ const car = getCar();
+ const eng = getEngine();
+ const p = state.parts;
+ const intakeArr = eng.type==='carb' ? PARTS.intake_carb : PARTS.intake_inj;
+ const intake = intakeArr[Math.min(p.intake||0, intakeArr.length-1)];
+ const ecu = eng.type==='inj' ? PARTS.ecu_inj[Math.min(p.ecu||0, PARTS.ecu_inj.length-1)] : {hpMul:1,tqMul:1,mass:0,rpmBonus:0};
+ const exh = PARTS.exhaust[p.exhaust||0];
+ const head = PARTS.head[p.head||0];
+ const turbo = PARTS.turbo[p.turbo||0];
+ const gb = PARTS.gearbox[p.gearbox||0];
+ const tires = PARTS.tires[p.tires||0];
+
+ let turboHp = turbo.hpMul;
+ let turboTq = turbo.tqMul;
+ if(p.turbo>0){
+  const cap = eng.turboLimit || 1.1;
+  turboHp = 1 + (turbo.hpMul - 1) * cap;
+  turboTq = 1 + (turbo.tqMul - 1) * cap;
+ }
+
+ const hp = Math.round(eng.hp * intake.hpMul * ecu.hpMul * exh.hpMul * head.hpMul * turboHp);
+ const tq = Math.round(eng.tq * intake.tqMul * ecu.tqMul * exh.tqMul * head.tqMul * turboTq);
+ const redline = eng.redline + (intake.rpmBonus||0) + (ecu.rpmBonus||0) + (exh.rpmBonus||0) + (head.rpmBonus||0);
+ const totalMass = Math.max(760, Math.round(car.mass + eng.mass - 120 + intake.mass + exh.mass + head.mass + turbo.mass + gb.mass + tires.mass));
+ const grip = car.grip * tires.gripMul;
+ const pwr = hp / (totalMass / 1000);
+ const piVal = Math.round(pwr * 1.45 + (grip - 0.9) * 180 + (1 - car.cx) * 90);
+ let cls = 'D';
+ if(piVal>=480) cls='S'; else if(piVal>=380) cls='A'; else if(piVal>=290) cls='B'; else if(piVal>=210) cls='C';
+
+ return {car, eng, hp, tq, redline, totalMass, grip, cx:car.cx, gb, pi:`${cls}-${piVal}`};
+}
+
+/* ================= THREE.JS СЦЕНА И ГАРАЖ ================= */
+const mount = document.getElementById('game');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x171d25);
+scene.fog = new THREE.Fog(0x171d25,30,125);
+const camera = new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,260);
+camera.position.set(0,5.2,17.5);camera.lookAt(0,1.2,0);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc8d9eb,0x252a30,1.5));
+const keyLight = new THREE.DirectionalLight(0xffe4c4,2.6);
+keyLight.position.set(-6,11,8);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);
+scene.add(keyLight);
+
+const mat = (c,r=.65,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const bodyPaint = mat(PAINTS[state.paint].hex, .28, .38);
+const glass = mat(0x142936,.18,.42), chrome = mat(0xc6cdd2,.2,.9), rubber = mat(0x101316,.92),
+      black = mat(0x20252a,.62), lamp = mat(0xffedc4,.22), tail = mat(0xd51f27,.28),
+      floorMat = mat(0x30363b,.88), wallMat = mat(0x252c33,.9), yellow = mat(0xe4b94f,.5),
+      seatMat = mat(0x292c30,.8);
+
+function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function plane(parent,w,d,x,y,z,m){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,rt,rb,h,seg,x,y,z,m,rx=Math.PI/2){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.rotation.x=rx;o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function extrudedSide(parent, points, depth, z, material, bevel=.03){
+ const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);
+ for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);shape.closePath();
+ const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:12});
+ geo.translate(0,0,z-depth/2);const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+
+const carGroup = new THREE.Group();
+scene.add(carGroup);
+let wheels = [];
+
+function buildCarModel(carData){
+ while(carGroup.children.length) carGroup.remove(carGroup.children[0]);
+ wheels = [];
+ const st = carData.shape;
+ const isClassic = st.startsWith('classic');
+ const isWagon = st.includes('wagon');
+ const isHatch = st.includes('hatch');
+ const isCoupe = st.includes('coupe');
+ const isWide = st==='coupe_wide';
+ const isModern = st==='sedan_mod';
+
+ const width = isWide ? 1.86 : (isModern ? 1.78 : 1.70);
+ const halfW = width/2;
+ const lenRear = isHatch ? -1.85 : (isCoupe ? -2.05 : -2.18);
+ const lenFront = isModern ? 2.25 : 2.18;
+
+ const shellShape = new THREE.Shape();
+ shellShape.moveTo(lenRear,.48);shellShape.lineTo(lenRear,isModern?1.26:1.22);
+ shellShape.lineTo(lenRear+.24,isModern?1.46:1.42);
+ shellShape.lineTo(-1.98,.58);shellShape.absarc(-1.38,.58,.60,Math.PI,0,true);
+ shellShape.lineTo(.78,.58);shellShape.absarc(1.38,.58,.60,Math.PI,0,true);
+ shellShape.lineTo(lenFront,isModern?1.20:1.18);shellShape.lineTo(lenFront,.48);shellShape.closePath();
+ const shellGeo = new THREE.ExtrudeGeometry(shellShape,{depth:width,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.035,bevelThickness:.035,curveSegments:16});
+ shellGeo.translate(0,0,-halfW);
+ const shell = new THREE.Mesh(shellGeo,bodyPaint);shell.castShadow=true;shell.receiveShadow=true;carGroup.add(shell);
+
+ let roofPts;
+ if(isWagon) roofPts = [[-1.95,1.45],[-1.85,2.10],[.82,2.10],[1.12,1.45]];
+ else if(isHatch) roofPts = [[-1.70,1.45],[-1.42,2.08],[.78,2.08],[1.12,1.45]];
+ else if(isCoupe) roofPts = [[-1.40,1.45],[-0.90,2.02],[.68,2.02],[1.12,1.45]];
+ else if(isModern) roofPts = [[-1.35,1.46],[-0.92,2.08],[.76,2.08],[1.18,1.46]];
+ else roofPts = [[-1.23,1.46],[-.98,2.12],[.83,2.12],[1.12,1.46]];
+ extrudedSide(carGroup, roofPts, width-0.22, 0, bodyPaint, .04);
+
+ const winZ = halfW - 0.095;
+ for(const z of [-winZ, winZ]){
+  const backTop = roofPts[1][0]+0.08, frontTop = roofPts[2][0]-0.05;
+  extrudedSide(carGroup, [[roofPts[0][0]+0.18,1.53],[backTop,roofPts[1][1]-0.08],[frontTop,roofPts[2][1]-0.08],[roofPts[3][0]-0.10,1.53]], .03, z, glass, .005);
+  box(carGroup,.07,.54,.065, isCoupe?-0.08:-0.15, 1.76, z, bodyPaint);
+  box(carGroup,.18,.11,.16, .91, 1.90, z*1.12, isClassic?chrome:black);
+ }
+ extrudedSide(carGroup, [[roofPts[3][0]-0.12,1.53],[roofPts[2][0]-0.02,roofPts[2][1]-0.06],[roofPts[2][0]+0.08,roofPts[2][1]-0.06],[roofPts[3][0]+0.06,1.53]], width-0.28, 0, glass, .006);
+ extrudedSide(carGroup, [[roofPts[0][0]+0.04,1.53],[roofPts[1][0]-0.02,roofPts[1][1]-0.06],[roofPts[1][0]+0.08,roofPts[1][1]-0.06],[roofPts[0][0]+0.22,1.53]], width-0.28, 0, glass, .006);
+
+ const bumperMat = isClassic ? chrome : (isModern ? bodyPaint : black);
+ box(carGroup,.14,.18,width+0.12,lenFront+.04,.86,0,bumperMat);
+ box(carGroup,.14,.18,width+0.12,lenRear-.04,.86,0,bumperMat);
+
+ box(carGroup,.06,.34,.78,lenFront+.01,1.16,0,black);
+ if(isClassic){
+  for(let z=-.3;z<=.31;z+=.1) box(carGroup,.025,.29,.025,lenFront+.045,1.16,z,chrome);
+ }
+ if(st==='classic_quad'){
+  for(const z of [-.57,-.19,.19,.57]){
+   cyl(carGroup,.16,.16,.06,24,lenFront+.04,1.22,z,chrome);
+   cyl(carGroup,.13,.13,.07,24,lenFront+.06,1.22,z,lamp);
+  }
+ } else if(st==='classic_round'){
+  for(const z of [-.54,.54]){
+   cyl(carGroup,.18,.18,.06,24,lenFront+.04,1.22,z,chrome);
+   cyl(carGroup,.15,.15,.07,24,lenFront+.06,1.22,z,lamp);
+  }
+ } else {
+  for(const z of [-halfW+0.26, halfW-0.26]){
+   box(carGroup,.07,.16,.38,lenFront+.03,1.20,z,lamp);
+  }
+ }
+
+ for(const z of [-halfW+0.26, halfW-0.26]){
+  box(carGroup,.08,.22,.28,lenRear-.03,1.18,z,tail);
+ }
+
+ for(const z of [-halfW-0.02, halfW+0.02]){
+  box(carGroup,.20,.04,.03,.18,1.39,z, isClassic?chrome:black);
+  if(!isCoupe && !isHatch) box(carGroup,.20,.04,.03,-.58,1.39,z, isClassic?chrome:black);
+  box(carGroup,2.2,.03,.025,0,.92,z, isClassic?chrome:black);
+ }
+ const exhPipe = new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.42,16),chrome);
+ exhPipe.rotation.z=Math.PI/2;exhPipe.position.set(lenRear-.18,.42,.38);carGroup.add(exhPipe);
+
+ for(const x of [-.55,.42]){
+  box(carGroup,.52,.14,.50,x,1.14,-.34,seatMat);
+  box(carGroup,.12,.54,.48,x-.16,1.42,-.34,seatMat);
+ }
+ const steering = new THREE.Mesh(new THREE.TorusGeometry(.21,.025,10,28), isClassic?chrome:black);
+ steering.position.set(.68,1.46,-.31);steering.rotation.y=Math.PI/2;carGroup.add(steering);
+
+ const wheelZ = halfW + 0.06;
+ for(const x of [-1.38,1.38]) for(const z of [-wheelZ, wheelZ]){
+  const wg = new THREE.Group();wg.position.set(x,.56,z);carGroup.add(wg);
+  cyl(wg,.52,.52,.26,36,0,0,0,rubber);
+  cyl(wg,.33,.33,.28,32,0,0,0, isWide?mat(0x2a2f36,.25,.8):mat(0x9ba0a3,.32,.72));
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;const sp=box(wg,.06,.21,.03,Math.cos(a)*.18,Math.sin(a)*.18,z>0?.15:-.15,chrome);sp.rotation.z=a;}
+  wheels.push(wg);
+ }
+}
+
+const garage = new THREE.Group();scene.add(garage);
+plane(garage,36,26,0,-.12,0,floorMat);
+for(let x=-16;x<=16;x+=2) box(garage,.018,.008,24,x,-.105,0,mat(0x454b50));
+for(let z=-12;z<=12;z+=2) box(garage,36,.008,.018,0,-.104,z,mat(0x454b50));
+box(garage,36,6,.35,0,3,-7.4,wallMat);box(garage,.35,6,15,-18,3,0,wallMat);box(garage,.35,6,15,18,3,0,wallMat);
+box(garage,36,.25,15,0,6.1,0,mat(0x171c22));
+box(garage,9.4,4,.16,0,2,-7.18,mat(0x454e56));
+for(let y=.25;y<4;y+=.32) box(garage,9.3,.035,.18,0,y,-7.06,chrome);
+box(garage,36,.15,.09,0,4.75,-6.88,tail);
+for(const x of [-3.4,3.4]){box(garage,.13,3.7,.13,x,1.85,2.2,tail);box(garage,.55,.12,.7,x,3.65,2.2,chrome)}
+for(const x of [-10,-3,3,10]){box(garage,2.5,.12,.6,x,5.82,-1,mat(0xe7e8dd,.25));const l=new THREE.PointLight(0xffdfb2,40,13);l.position.set(x,5.35,-1);garage.add(l)}
+
+const roadWorld = new THREE.Group();scene.add(roadWorld);roadWorld.visible=false;
+plane(roadWorld,260,18,0,-.1,0,mat(0x30373e));plane(roadWorld,260,40,0,-.16,-28,mat(0x52604e));
+const laneMat = mat(0xe8e3d4);for(let x=-125;x<135;x+=9) box(roadWorld,4,.025,.13,x,.015,0,laneMat);
+for(const z of [-8.8,8.8]) box(roadWorld,260,.025,.12,0,.01,z,yellow);
+const scenery=[], trees=[];
+for(let i=0;i<24;i++){
+ const x=-120+i*10.5,g=new THREE.Group();roadWorld.add(g);const h=2.8+(i%4)*.55;
+ box(g,3.5,h,2.8,x,h/2,-12,mat([0x59616a,0x6a625a,0x4d5961,0x77706a][i%4]));
+ for(let y=.7;y<h-.2;y+=.8) for(const z of [-13.43,-10.57]) box(g,.35,.4,.04,x-.8,y,z,yellow);
+ scenery.push(g);
+}
+for(let i=0;i<20;i++){
+ const g=new THREE.Group();roadWorld.add(g);const x=-115+i*12;
+ const tr=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,1.5,8),mat(0x51402d));tr.position.set(x,.75,-22);g.add(tr);
+ const cr=new THREE.Mesh(new THREE.SphereGeometry(1.15,10,8),mat(i%2?0x38583a:0x456b43));cr.position.set(x,2,-22);g.add(cr);trees.push(g);
+}
+
+/* ================= ОБНОВЛЕНИЕ UI ================= */
+function refreshHUD(){
+ const s = calcStats();
+ document.getElementById('hudCarName').innerHTML = s.car.name + (s.car.rarity==='rare'?' <span class="badge rare">РЕДКАЯ</span>':'');
+ document.getElementById('hudEngine').textContent = s.eng.name;
+ document.getElementById('hudPower').textContent = `${s.hp} л.с. / ${s.tq} Нм`;
+ document.getElementById('hudWeightDrive').textContent = `${s.totalMass} кг · ${s.car.drive}`;
+ document.getElementById('hudPI').textContent = s.pi;
+ document.getElementById('paintName').textContent = PAINTS[state.paint].name;
+ bodyPaint.color.setHex(PAINTS[state.paint].hex);
+ buildCarModel(s.car);
+ saveState();
+}
+
+/* ================= МОДАЛЬНОЕ ОКНО: КУЗОВА / МОТОРЫ / ТЮНИНГ ================= */
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalTabs = document.getElementById('modalTabs');
+const modalBody = document.getElementById('modalBody');
+
+function openModal(mode, tab='all'){
+ modal.classList.remove('hidden');
+ modalTabs.innerHTML=''; modalBody.innerHTML='';
+ if(mode==='cars'){
+  modalTitle.textContent='ВЫБОР КУЗОВА (2101 — VESTA + КУПЕ)';
+  [['all','Все'],['classic','Классика (RWD)'],['fwd','ПП (FWD)'],['rare','Редкие купе']].forEach(([id,lbl])=>{
+   const b=document.createElement('button');b.className='tab'+(tab===id?' active':'');b.textContent=lbl;
+   b.onclick=()=>openModal('cars',id);modalTabs.appendChild(b);
+  });
+  CARS.filter(c=>tab==='all'||c.cat===tab).forEach(c=>{
+   const el=document.createElement('div');el.className='item'+(state.carId===c.id?' selected':'');
+   el.innerHTML=`<div><div class="item-title">${c.name}${c.rarity==='rare'?' <span class="badge rare">РЕДКАЯ</span>':''}</div>
+   <div class="item-sub">Привод: ${c.drive} · Масса: ${c.mass} кг · Cx: ${c.cx}</div></div>
+   <button>${state.carId===c.id?'ВЫБРАНО':'ВЫБРАТЬ'}</button>`;
+   el.querySelector('button').onclick=()=>{state.carId=c.id;state.engineId=c.stockEngine;refreshHUD();openModal('cars',tab)};
+   modalBody.appendChild(el);
+  });
+ }
+ else if(mode==='engines'){
+  modalTitle.textContent='СВАП ДВИГАТЕЛЯ (КАРБ / ИНЖ / OPEL 2.0)';
+  [['all','Все'],['classic','Классика 8V'],['fwd8','ПП 8V'],['vaz16','ВАЗ 16V'],['opel','Opel 2.0']].forEach(([id,lbl])=>{
+   const b=document.createElement('button');b.className='tab'+(tab===id?' active':'');b.textContent=lbl;
+   b.onclick=()=>openModal('engines',id);modalTabs.appendChild(b);
+  });
+  ENGINES.filter(e=>tab==='all'||e.family===tab).forEach(e=>{
+   const el=document.createElement('div');el.className='item'+(state.engineId===e.id?' selected':'');
+   el.innerHTML=`<div><div class="item-title">${e.name}</div>
+   <div class="item-stats">${e.hp} л.с. · ${e.tq} Нм · ${e.redline} об/мин · ${e.mass} кг</div>
+   <div class="item-sub">${e.desc}</div></div>
+   <button>${state.engineId===e.id?'УСТАНОВЛЕН':'УСТАНОВИТЬ'}</button>`;
+   el.querySelector('button').onclick=()=>{state.engineId=e.id;refreshHUD();openModal('engines',tab)};
+   modalBody.appendChild(el);
+  });
+ }
+ else if(mode==='tuning'){
+  const eng = getEngine();
+  modalTitle.textContent=`ТЮНИНГ · ${getCar().name} (${eng.name})`;
+  const groups = [
+   ['intake', eng.type==='carb'?'Карбюратор / Впуск':'Впуск / Ресивер', eng.type==='carb'?PARTS.intake_carb:PARTS.intake_inj],
+   ...(eng.type==='inj' ? [['ecu','Мозги / Прошивка',PARTS.ecu_inj]] : []),
+   ['exhaust','Выхлоп',PARTS.exhaust],
+   ['head','ГБЦ / Валы',PARTS.head],
+   ['turbo','Наддув (Турбо)',PARTS.turbo],
+   ['gearbox','КПП / Главная пара',PARTS.gearbox],
+   ['tires','Шины / Зацеп',PARTS.tires]
+  ];
+  groups.forEach(([key,title,arr])=>{
+   const curLv = state.parts[key]||0;
+   const el=document.createElement('div');el.className='item';
+   const cur = arr[Math.min(curLv, arr.length-1)];
+   el.innerHTML=`<div><div class="item-title">${title}</div>
+   <div class="item-stats">Уровень ${curLv}/${arr.length-1}: <b>${cur.name}</b></div>
+   <div class="item-sub">${cur.desc}</div></div>
+   <div style="display:flex;gap:4px">
+    <button class="minus" ${curLv<=0?'disabled':''}>− СТОК</button>
+    <button class="plus" ${curLv>=arr.length-1?'disabled':''}>+ АПГРЕЙД</button>
+   </div>`;
+   el.querySelector('.minus').onclick=()=>{state.parts[key]=Math.max(0,curLv-1);refreshHUD();openModal('tuning')};
+   el.querySelector('.plus').onclick=()=>{state.parts[key]=Math.min(arr.length-1,curLv+1);refreshHUD();openModal('tuning')};
+   modalBody.appendChild(el);
+  });
+ }
+}
+document.getElementById('openCars').onclick=()=>openModal('cars');
+document.getElementById('openEngines').onclick=()=>openModal('engines');
+document.getElementById('openTuning').onclick=()=>openModal('tuning');
+document.getElementById('closeModal').onclick=()=>modal.classList.add('hidden');
+
+document.querySelectorAll('.swatch').forEach(b=>b.addEventListener('click',()=>{
+ state.paint = b.dataset.color;
+ refreshHUD();
+}));
+
+/* ================= ФИЗИКА ЗАЕЗДА ================= */
+const speedEl=document.getElementById('speed'), rpmEl=document.getElementById('rpm'),
+      gearEl=document.getElementById('gear'), gearBtn=document.getElementById('gearBtn'),
+      hpLiveEl=document.getElementById('hpLive');
+
+let speedMs=0, rpm=850, gear=1, gas=false, brake=false, driving=false, worldDistance=0, inspectAngle=0;
+let liveStats = calcStats();
+
+function updateGearUI(){gearEl.textContent=gear;gearBtn.textContent=gear}
+function bindHold(id,set){
+ const b=document.getElementById(id);
+ const down=e=>{e.preventDefault();set(true);b.classList.add('active')};
+ const up=()=>{set(false);b.classList.remove('active')};
+ b.addEventListener('pointerdown',down);
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up));
+}
+bindHold('gas',v=>gas=v);
+bindHold('brake',v=>brake=v);
+document.getElementById('shift').addEventListener('click',()=>{gear=gear>=5?1:gear+1;updateGearUI()});
+
+function enterDrive(){
+ liveStats = calcStats();
+ driving=true; garage.visible=false; roadWorld.visible=true;
+ document.getElementById('menu').classList.add('hidden');
+ document.getElementById('driveHud').classList.remove('hidden');
+ document.getElementById('driveTag').textContent = `${liveStats.car.name} · ${liveStats.pi}`;
+ document.getElementById('driveInfo').innerHTML = `<b>${liveStats.car.name} · ${liveStats.eng.name}</b><br>${liveStats.hp} л.с. / ${liveStats.tq} Нм · ${liveStats.totalMass} кг`;
+ hpLiveEl.textContent = liveStats.hp;
+ speedMs=0; rpm=850; gear=1; updateGearUI();
+ camera.position.set(0,5.1,18); camera.lookAt(0,1.1,0);
+}
+function enterGarage(){
+ driving=false; gas=false; brake=false; speedMs=0;
+ garage.visible=true; roadWorld.visible=false;
+ document.getElementById('driveHud').classList.add('hidden');
+ document.getElementById('menu').classList.remove('hidden');
+ camera.position.set(0,5.2,17.5); camera.lookAt(0,1.2,0);
+}
+document.getElementById('drive').addEventListener('click',enterDrive);
+document.getElementById('back').addEventListener('click',enterGarage);
+
+document.getElementById('inspect').addEventListener('click',()=>{
+ inspectAngle+=Math.PI/2;
+ camera.position.set(Math.sin(inspectAngle)*17.5,5.0,Math.cos(inspectAngle)*17.5);
+ camera.lookAt(0,1.15,0);
+});
+let pointerDown=false, lastPointerX=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!driving){pointerDown=true;lastPointerX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!pointerDown||driving)return;
+ inspectAngle+=(e.clientX-lastPointerX)*.012; lastPointerX=e.clientX;
+ camera.position.set(Math.sin(inspectAngle)*17.5,5.0,Math.cos(inspectAngle)*17.5);
+ camera.lookAt(0,1.15,0);
+});
+renderer.domElement.addEventListener('pointerup',()=>pointerDown=false);
+renderer.domElement.addEventListener('pointercancel',()=>pointerDown=false);
+document.getElementById('resetView').addEventListener('click',()=>{inspectAngle=0;camera.position.set(0,5.2,17.5);camera.lookAt(0,1.2,0)});
+
+addEventListener('keydown',e=>{
+ if(e.code==='ArrowUp'||e.code==='KeyW') gas=true;
+ if(e.code==='ArrowDown'||e.code==='KeyS') brake=true;
+ if(e.code==='Space'&&driving){gear=gear>=5?1:gear+1;updateGearUI()}
+ if(e.code==='Escape'){if(!modal.classList.contains('hidden'))modal.classList.add('hidden');else if(driving)enterGarage()}
+});
+addEventListener('keyup',e=>{if(e.code==='ArrowUp'||e.code==='KeyW')gas=false;if(e.code==='ArrowDown'||e.code==='KeyS')brake=false});
+
+function torqueAtRpm(r, peak, red){
+ const x = r / peak;
+ if(x < 1) return Math.max(0.58, 1 - 0.35 * (1 - x) * (1 - x));
+ const over = (r - peak) / Math.max(500, red - peak);
+ return Math.max(0.45, 1 - 0.24 * over * over);
+}
+
+refreshHUD();
+let last = performance.now();
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt = Math.min((now-last)/1000,.04); last=now;
+ if(driving){
+  const wheelR = 0.29;
+  const gRatio = liveStats.gb.ratios[gear];
+  const fd = liveStats.gb.finalDrive;
+  const wheelRpm = (speedMs / (2 * Math.PI * wheelR)) * 60;
+  rpm = Math.max(850, wheelRpm * gRatio * fd);
+  if(gas && rpm < liveStats.redline){
+   const tqNow = liveStats.tq * torqueAtRpm(rpm, liveStats.eng.peakRpm, liveStats.redline);
+   let force = (tqNow * gRatio * fd * 0.88) / wheelR;
+   const maxGripForce = liveStats.totalMass * 9.81 * liveStats.grip * 0.62;
+   force = Math.min(force, maxGripForce);
+   const drag = 0.5 * 1.225 * liveStats.cx * 2.1 * speedMs * speedMs;
+   const roll = 0.015 * liveStats.totalMass * 9.81;
+   speedMs += ((force - drag - roll) / liveStats.totalMass) * dt;
+  } else {
+   const drag = 0.5 * 1.225 * liveStats.cx * 2.1 * speedMs * speedMs;
+   const decel = (drag + liveStats.totalMass * 0.9) / liveStats.totalMass;
+   speedMs -= decel * dt;
+  }
+  if(brake) speedMs -= 11.5 * dt;
+  speedMs = Math.max(0, Math.min(speedMs, 86));
+  if(rpm > liveStats.redline) rpm = liveStats.redline;
+
+  const spin = (speedMs / wheelR) * dt * 0.45;
+  wheels.forEach(w=>w.rotation.z-=spin);
+  const move = speedMs * dt;
+  worldDistance += move;
+  roadWorld.position.x = (worldDistance % 9);
+  scenery.forEach(g=>{g.position.x-=move;if(g.position.x<-135)g.position.x+=252});
+  trees.forEach(g=>{g.position.x-=move;if(g.position.x<-135)g.position.x+=240});
+
+  speedEl.textContent = Math.round(speedMs * 3.6);
+  rpmEl.textContent = Math.round(rpm);
+ } else {
+  wheels.forEach(w=>w.rotation.z=0);
+ }
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
