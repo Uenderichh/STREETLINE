@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STREETLINE — VAZ Garage & Driving</title>
+<title>STREETLINE 0.4 — VAZ Garage & Driving</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#f3f6fa}
@@ -52,7 +52,7 @@
 <div class="screen" id="menu">
  <div class="topbar">
   <div class="glass"><div class="logo">STREETLINE</div><div class="tag">VAZ CULTURE · GARAGE & DRIVING</div></div>
-  <div class="glass build">EARLY BUILD · 0.3</div>
+  <div class="glass build">EARLY BUILD · 0.4</div>
  </div>
  <div class="garage-title"><h1>STREETLINE</h1><p>ТВОЙ ГАРАЖ. ТВОИ ПРАВИЛА. ТВОЯ МАШИНА.</p></div>
  <div class="glass car-panel">
@@ -77,7 +77,7 @@
    <button class="btn smallbtn" id="inspect">ОСМОТР 360°</button>
    <button class="btn smallbtn" id="resetView">ВЕРНУТЬ ВИД</button>
   </div>
-  <div class="hint">Выбери цвет кузова · Осмотри автомобиль · Выезжай на дорогу</div>
+  <div class="hint">Обновлённый кузов ВАЗ-2106 · Детали экстерьера · Осмотр 360°</div>
  </div>
  <div class="garage-label">ЛИЧНЫЙ ГАРАЖ · STREETLINE WORKSHOP</div>
 </div>
@@ -115,23 +115,62 @@ function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(
 function plane(parent,w,d,x,y,z,m){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o}
 function cyl(parent,rt,rb,h,seg,x,y,z,m,rx=Math.PI/2){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.rotation.x=rx;o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 const car=new THREE.Group();scene.add(car);
-// Lower body, bonnet and boot with classic 2106 proportions
-box(car,4.35,.68,1.72,0,.98,0,bodyPaint);
-box(car,1.13,.28,1.72,1.58,1.38,0,bodyPaint);box(car,1.05,.28,1.72,-1.62,1.38,0,bodyPaint);
-box(car,2.35,.12,1.55,-.08,2.05,0,bodyPaint);
-box(car,1.12,.62,1.55,-.72,1.72,0,bodyPaint);box(car,.92,.62,1.55,.58,1.72,0,bodyPaint);
-// Windows, pillars, front and rear glass
-box(car,1.05,.54,.055,-.72,1.73,-.79,glass);box(car,1.05,.54,.055,-.72,1.73,.79,glass);
-box(car,.86,.54,.055,.45,1.73,-.79,glass);box(car,.86,.54,.055,.45,1.73,.79,glass);
-let wf=box(car,.07,.56,1.5,1.02,1.72,0,glass);wf.rotation.z=-.28;
-let wr=box(car,.07,.54,1.5,-1.18,1.72,0,glass);wr.rotation.z=.27;
-for(const z of [-.82,.82]){
- box(car,.09,.78,.08,-1.2,1.7,z,bodyPaint);box(car,.09,.78,.08,.98,1.7,z,bodyPaint);
- box(car,.065,.67,.055,-.12,1.72,z,chrome);
- box(car,.28,.045,.025,.12,1.37,z,chrome);box(car,.16,.055,.035,.52,1.42,z,chrome);
- // side mirrors
- box(car,.22,.09,.17,.85,2.0,z*1.04,chrome);
+// ВАЗ-2106: более реалистичный силуэт кузова с колёсными арками
+function extrudedSide(parent, points, depth, z, material, bevel=.035){
+ const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);
+ for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);shape.closePath();
+ const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:12});
+ geo.translate(0,0,z-depth/2);const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
+const shellShape=new THREE.Shape();
+shellShape.moveTo(-2.18,.48);shellShape.lineTo(-2.18,1.22);shellShape.lineTo(-1.95,1.43);shellShape.lineTo(-1.72,1.43);
+shellShape.lineTo(-1.98,.58);shellShape.absarc(-1.38,.58,.60,Math.PI,0,true);
+shellShape.lineTo(.78,.58);shellShape.absarc(1.38,.58,.60,Math.PI,0,true);
+shellShape.lineTo(2.18,1.22);shellShape.lineTo(2.18,.48);shellShape.closePath();
+const shellGeo=new THREE.ExtrudeGeometry(shellShape,{depth:1.72,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.035,bevelThickness:.035,curveSegments:18});shellGeo.translate(0,0,-.86);
+const shell=new THREE.Mesh(shellGeo,bodyPaint);shell.castShadow=true;shell.receiveShadow=true;shell.userData.paintPanel=true;car.add(shell);
+// Капот и багажник с небольшими скруглениями
+const hood=box(car,1.02,.12,1.68,1.55,1.43,0,bodyPaint);hood.userData.paintPanel=true;
+const trunk=box(car,.92,.12,1.68,-1.67,1.43,0,bodyPaint);trunk.userData.paintPanel=true;
+// Крыша и стойки — трапециевидная форма вместо прямоугольной коробки
+const roofPts=[[-1.23,1.48],[-.98,2.13],[.83,2.13],[1.12,1.48]];
+const roof=extrudedSide(car,roofPts,1.48,0,bodyPaint,.045);roof.userData.paintPanel=true;
+// Боковые окна, разделённые стойками как у классической «шестёрки»
+const windowMat=glass;
+for(const z of [-.755,.755]){
+ extrudedSide(car,[[-1.02,1.55],[-.82,2.02],[-.22,2.02],[-.22,1.55]],.035,z,windowMat,.008);
+ extrudedSide(car,[[-.10,1.55],[-.10,2.02],[.72,2.02],[.98,1.55]],.035,z,windowMat,.008);
+ // стойки, рамки окон и хромированный молдинг
+ box(car,.075,.59,.07,-.15,1.78,z,bodyPaint);box(car,.07,.58,.07,.91,1.78,z,bodyPaint);
+ box(car,.035,.52,.025,-.64,1.79,z*1.035,chrome);box(car,.035,.52,.025,.36,1.79,z*1.035,chrome);
+ box(car,1.95,.035,.025,-.03,1.53,z*1.035,chrome);
+ // зеркала заднего вида на коротких ножках
+ box(car,.08,.045,.20,.91,1.91,z*1.08,black);box(car,.22,.12,.19,.94,1.98,z*1.1,chrome);
+}
+// Лобовое и заднее стёкла с наклоном
+const windshield=extrudedSide(car,[[.98,1.56],[.79,2.04],[.87,2.04],[1.18,1.56]],1.43,0,glass,.008);
+const rearGlass=extrudedSide(car,[[-1.20,1.56],[-.92,2.04],[-.83,2.04],[-1.02,1.56]],1.43,0,glass,.008);
+// Бамперы, решётка радиатора и четыре круглые фары
+box(car,.12,.16,1.88,2.23,.88,0,chrome);box(car,.12,.16,1.88,-2.23,.88,0,chrome);
+box(car,.055,.38,.78,2.19,1.18,0,black);
+for(let z=-.31;z<=.32;z+=.105)box(car,.025,.32,.025,2.225,1.18,z,chrome);
+for(const z of [-.57,-.19,.19,.57]){
+ const h=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.055,32),chrome);h.rotation.x=Math.PI/2;h.position.set(2.24,1.25,z);car.add(h);
+ const bulb=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.06,32),lamp);bulb.rotation.x=Math.PI/2;bulb.position.set(2.275,1.25,z);car.add(bulb);
+}
+// Задние фонари, боковые повторители и хромированные детали
+for(const z of [-.61,.61]){box(car,.08,.25,.22,-2.23,1.2,z,tail);box(car,.08,.12,.22,-2.23,1.04,z,mat(0xffb24b));box(car,.05,.12,.18,2.19,1.0,z,mat(0xffb34d));}
+// Дверные зазоры, ручки, молдинги, пороги и рамки
+for(const z of [-.875,.875]){
+ for(const x of [-.48,.72])box(car,.018,.66,.018,x,1.06,z,black);
+ box(car,.22,.035,.035,.2,1.45,z,chrome);box(car,1.55,.035,.025,.0,.91,z,chrome);
+ box(car,1.65,.07,.06,0,.79,z,black);
+}
+// Передние и задние брызговики
+for(const x of [-1.45,1.45])for(const z of [-.88,.88])box(car,.12,.24,.045,x,.55,z,black);
+// Дворники и антенна
+for(const z of [-.35,.35]){const w=box(car,.48,.025,.025,.91,1.58,z,black);w.rotation.z=-.18}
+const antenna=box(car,.025,.55,.025,-1.72,1.78,.55,chrome);antenna.rotation.z=-.12;
 // Interior glimpses through side windows
 for(const x of [-.65,.45]){box(car,.5,.08,.48,x,1.28,-.35,seatMat);box(car,.08,.42,.42,x-.18,1.48,-.35,seatMat)}
 // bumpers, grille, vertical grille bars
@@ -141,14 +180,17 @@ for(let z=-.3;z<=.31;z+=.1)box(car,.035,.31,.035,2.22,1.18,z,chrome);
 for(const z of [-.58,.58]){cyl(car,.2,.2,.11,28,2.24,1.28,z,lamp);box(car,.09,.2,.18,-2.25,1.22,z,tail)}
 // Door lines and handles
 for(const z of [-.87,.87]){for(const x of [-.48,.72])box(car,.018,.58,.018,x,1.05,z,black);box(car,.22,.035,.035,.22,1.43,z,chrome)}
-// wheels and detailed classic rims
+// Колёса: резиновая боковина, штампованный диск, гайки и центральный колпачок
 const wheels=[];
 for(const x of [-1.38,1.38])for(const z of [-.91,.91]){
  const wg=new THREE.Group();wg.position.set(x,.57,z);car.add(wg);
- cyl(wg,.54,.54,.25,36,0,0,0,rubber);
- cyl(wg,.34,.34,.27,32,0,0,0,chrome);
- cyl(wg,.13,.13,.29,24,0,0,0,black);
- for(let i=0;i<8;i++){const a=i*Math.PI/4;const sp=box(wg,.055,.28,.035,Math.cos(a)*.19,Math.sin(a)*.19,.15,chrome);sp.rotation.z=a}
+ cyl(wg,.53,.53,.27,48,0,0,0,rubber);
+ const sidewall=new THREE.Mesh(new THREE.TorusGeometry(.405,.045,10,48),mat(0x25282a,.8));sidewall.position.z=.145;wg.add(sidewall);
+ cyl(wg,.335,.335,.285,40,0,0,0,mat(0x9ba0a3,.32,.72));
+ cyl(wg,.285,.285,.30,40,0,0,.015,mat(0x343a3e,.42,.62));
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;const spoke=box(wg,.065,.22,.035,Math.cos(a)*.19,Math.sin(a)*.19,.17,chrome);spoke.rotation.z=a;}
+ cyl(wg,.105,.105,.32,24,0,0,.02,chrome);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;const nut=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.025,6),chrome);nut.position.set(Math.cos(a)*.14,Math.sin(a)*.14,.19);wg.add(nut)}
  wheels.push(wg);
 }
 // garage shell and details
