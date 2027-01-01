@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STREETLINE 0.4 — VAZ Garage & Driving</title>
+<title>STREETLINE 0.5 — VAZ Garage & Driving</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#f3f6fa}
@@ -52,7 +52,7 @@
 <div class="screen" id="menu">
  <div class="topbar">
   <div class="glass"><div class="logo">STREETLINE</div><div class="tag">VAZ CULTURE · GARAGE & DRIVING</div></div>
-  <div class="glass build">EARLY BUILD · 0.4</div>
+  <div class="glass build">EARLY BUILD · 0.5</div>
  </div>
  <div class="garage-title"><h1>STREETLINE</h1><p>ТВОЙ ГАРАЖ. ТВОИ ПРАВИЛА. ТВОЯ МАШИНА.</p></div>
  <div class="glass car-panel">
@@ -77,7 +77,7 @@
    <button class="btn smallbtn" id="inspect">ОСМОТР 360°</button>
    <button class="btn smallbtn" id="resetView">ВЕРНУТЬ ВИД</button>
   </div>
-  <div class="hint">Обновлённый кузов ВАЗ-2106 · Детали экстерьера · Осмотр 360°</div>
+  <div class="hint">ВАЗ-2106 · Детализированный салон и кузов · Поворот пальцем на 360°</div>
  </div>
  <div class="garage-label">ЛИЧНЫЙ ГАРАЖ · STREETLINE WORKSHOP</div>
 </div>
@@ -173,6 +173,47 @@ for(const z of [-.35,.35]){const w=box(car,.48,.025,.025,.91,1.58,z,black);w.rot
 const antenna=box(car,.025,.55,.025,-1.72,1.78,.55,chrome);antenna.rotation.z=-.12;
 // Interior glimpses through side windows
 for(const x of [-.65,.45]){box(car,.5,.08,.48,x,1.28,-.35,seatMat);box(car,.08,.42,.42,x-.18,1.48,-.35,seatMat)}
+// Дополнительная детализация салона и кузова для версии 0.5
+// Приборная панель, торпедо и центральная консоль
+box(car,1.28,.18,.62,.45,1.42,0,black);
+box(car,.42,.22,.48,.42,1.27,0,mat(0x171b20));
+// Передние и задние сиденья с подголовниками
+for(const x of [-.62,.42]){
+ box(car,.56,.16,.54,x,1.13,-.34,seatMat);
+ box(car,.13,.58,.52,x-.18,1.42,-.34,seatMat);
+ box(car,.27,.16,.45,x-.18,1.76,-.34,mat(0x34383b));
+}
+// Руль и рулевая колонка, видимые через лобовое стекло
+const steering=new THREE.Mesh(new THREE.TorusGeometry(.22,.025,10,32),chrome);
+steering.position.set(.68,1.48,-.31);steering.rotation.y=Math.PI/2;car.add(steering);
+box(car,.08,.28,.08,.86,1.34,-.31,black);
+// Рычаг КПП и ручник
+box(car,.045,.28,.045,.03,1.32,-.02,chrome);cyl(car,.065,.065,.08,12,.03,1.47,-.02,black,0);
+box(car,.035,.18,.035,-.25,1.3,.12,black);
+// Ручки дверей, личинки замков и тонкие линии дверных панелей
+for(const z of [-.895,.895]) for(const x of [-.48,.72]){
+ box(car,.18,.045,.035,x+.12,1.39,z,chrome);
+ cyl(car,.025,.025,.025,x-.18,1.39,z,chrome);
+ box(car,.72,.025,.018,x+.1,1.12,z*1.005,mat(0x762027));
+}
+// Номерные таблички, эмблема решётки и зеркальные элементы
+box(car,.035,.16,.48,2.305,.88,0,mat(0xe5e6df));
+box(car,.025,.16,.48,-2.305,.88,0,mat(0xe5e6df));
+const badge=new THREE.Mesh(new THREE.CircleGeometry(.105,24),chrome);badge.position.set(2.265,1.2,0);badge.rotation.y=Math.PI/2;car.add(badge);
+const badgeInner=new THREE.Mesh(new THREE.CircleGeometry(.065,24),mat(0x9f2029,.35,.25));badgeInner.position.set(2.278,1.2,0);badgeInner.rotation.y=Math.PI/2;car.add(badgeInner);
+// Уплотнители стёкол, брызговики и выпускная труба
+for(const z of [-.77,.77]){
+ box(car,1.88,.045,.035,-.02,1.55,z,black);
+ box(car,1.75,.045,.035,-.02,2.045,z,black);
+}
+const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.42,16),chrome);exhaust.rotation.z=Math.PI/2;exhaust.position.set(-2.28,.42,.38);car.add(exhaust);
+const exhaustTip=new THREE.Mesh(new THREE.CylinderGeometry(.09,.075,.10,16),black);exhaustTip.rotation.z=Math.PI/2;exhaustTip.position.set(-2.52,.42,.38);car.add(exhaustTip);
+// Тонкая боковая линия и повторители поворота
+for(const z of [-.9,.9]){
+ box(car,2.1,.025,.025,-.02,1.31,z,chrome);
+ box(car,.12,.07,.035,1.82,1.28,z,mat(0xffb34d));
+}
+// Резиновые брызговики и декоративные колёсные гайки уже дополнены выше.
 // bumpers, grille, vertical grille bars
 box(car,.13,.2,1.92,2.22,.88,0,chrome);box(car,.13,.2,1.92,-2.22,.88,0,chrome);
 box(car,.06,.38,.82,2.18,1.18,0,black);
@@ -242,6 +283,12 @@ function enterGarage(){driving=false;gas=false;brake=false;speed=0;garage.visibl
 document.getElementById('drive').addEventListener('click',enterDrive);
 document.getElementById('back').addEventListener('click',enterGarage);
 document.getElementById('inspect').addEventListener('click',()=>{inspectMode=true;inspectAngle+=Math.PI/2;camera.position.set(Math.sin(inspectAngle)*18,5.2,Math.cos(inspectAngle)*18);camera.lookAt(0,1.15,0)});
+// Поворот камеры пальцем/мышью в гараже
+let pointerDown=false,lastPointerX=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!driving){pointerDown=true;lastPointerX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointerDown||driving)return;const dx=e.clientX-lastPointerX;lastPointerX=e.clientX;inspectMode=true;inspectAngle+=dx*.012;camera.position.set(Math.sin(inspectAngle)*18,5.2,Math.cos(inspectAngle)*18);camera.lookAt(0,1.15,0)});
+renderer.domElement.addEventListener('pointerup',()=>pointerDown=false);
+renderer.domElement.addEventListener('pointercancel',()=>pointerDown=false);
 document.getElementById('resetView').addEventListener('click',()=>{inspectMode=false;inspectAngle=0;camera.position.set(0,5.4,18);camera.lookAt(0,1.3,0)});
 document.querySelectorAll('.swatch').forEach(b=>b.addEventListener('click',()=>{
  const key=b.dataset.color;bodyPaint=paintMats[key];car.traverse(o=>{if(o.isMesh&&o.material===paintMats.red||o.isMesh&&o.material===bodyPaint){}});
